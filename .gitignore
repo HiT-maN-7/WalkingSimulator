@@ -1,0 +1,54 @@
+# Godot 4+
+.godot/
+/android/
+
+# Godot imports / translations (generated)
+*.translation
+
+# Godot Mono / C#
+.mono/
+data_*/
+mono_crash.*.json
+
+# .NET build outputs
+bin/
+obj/
+*.csproj.user
+*.user
+*.suo
+*.userprefs
+
+# Exports / builds
+builds/
+exports/
+export/
+*.pck
+*.zip
+*.apk
+*.aab
+*.ipa
+*.app
+*.exe
+*.dmg
+
+# Local export config (may contain secrets / machine paths)
+export_presets.cfg
+export.cfg
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+*~
+*.swp
+*.tmp
+*.log
+
+# IDEs / editors
+.vs/
+.vscode/
+.idea/
+*.code-workspace
+
+# Cursor / local tooling
+.cursor/

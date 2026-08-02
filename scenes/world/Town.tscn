@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://town001"]
+
+[ext_resource type="Script" path="res://src/World/TownBuilder.cs" id="1_town"]
+
+[node name="Town" type="Node3D"]
+script = ExtResource("1_town")

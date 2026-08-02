@@ -1,0 +1,36 @@
+[gd_scene format=3 uid="uid://player001"]
+
+[ext_resource type="Script" path="res://src/Player/PlayerController.cs" id="1_player"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_1"]
+radius = 0.3
+height = 1.45
+
+[node name="Player" type="CharacterBody3D"]
+collision_layer = 4
+collision_mask = 1
+script = ExtResource("1_player")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("CapsuleShape3D_1")
+
+[node name="FeetProbe" type="RayCast3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
+target_position = Vector3(0, -0.5, 0)
+
+[node name="PivotYaw" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
+
+[node name="PivotPitch" type="Node3D" parent="PivotYaw"]
+
+[node name="BobOffset" type="Node3D" parent="PivotYaw/PivotPitch"]
+
+[node name="Camera3D" type="Camera3D" parent="PivotYaw/PivotPitch/BobOffset"]
+fov = 72.0
+
+[node name="StepPlayer" type="AudioStreamPlayer3D" parent="."]
+max_distance = 18.0
+
+[node name="OverlayPlayer" type="AudioStreamPlayer3D" parent="."]
+max_distance = 18.0
