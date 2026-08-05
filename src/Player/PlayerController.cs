@@ -35,6 +35,11 @@ public partial class PlayerController : CharacterBody3D
 	{
 		CollisionLayer = 4;
 		CollisionMask = 1;
+		// Climb small kerbs / slope seams without getting stuck; jump covers the rest.
+		FloorMaxAngle = Mathf.DegToRad(52f);
+		FloorSnapLength = 0.35f;
+		SafeMargin = 0.06f;
+		MaxSlides = 6;
 
 		EnsureHierarchy();
 		MoveSettings ??= new PlayerMoveSettings();

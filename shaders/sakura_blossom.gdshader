@@ -25,8 +25,8 @@ uniform float soft_emission : hint_range(0.0, 0.6) = 0.012;
 group_uniforms wind;
 uniform vec3 wind_dir = vec3(0.86, 0.0, -0.5);
 uniform float wind_strength : hint_range(0.0, 3.0) = 0.5;
-uniform float sway_amount : hint_range(0.0, 1.0) = 0.14;
-uniform float flutter_amount : hint_range(0.0, 0.4) = 0.05;
+uniform float sway_amount : hint_range(0.0, 1.0) = 0.22;
+uniform float flutter_amount : hint_range(0.0, 0.4) = 0.09;
 
 varying vec3 volume_normal;
 varying vec3 tint;

@@ -182,12 +182,18 @@ public static class MaterialLibrary
 
 	public static ShaderMaterial Shopfront()
 	{
-		var m = Window(2.2f);
+		var m = Window(2.8f);
 		m.SetShaderParameter("pane_grid", new Vector2(1f, 1f));
-		m.SetShaderParameter("mullion_width", 0.02f);
-		m.SetShaderParameter("interior_energy", 2.6f);
-		m.SetShaderParameter("wall_color", new Color(0.52f, 0.48f, 0.44f));
-		m.SetShaderParameter("back_color", new Color(0.46f, 0.42f, 0.38f));
+		m.SetShaderParameter("mullion_width", 0.018f);
+		m.SetShaderParameter("interior_energy", 3.4f);
+		m.SetShaderParameter("wall_color", new Color(0.62f, 0.56f, 0.48f));
+		m.SetShaderParameter("back_color", new Color(0.55f, 0.48f, 0.40f));
+		m.SetShaderParameter("floor_color", new Color(0.38f, 0.30f, 0.22f));
+		m.SetShaderParameter("ceiling_color", new Color(0.72f, 0.68f, 0.60f));
+		m.SetShaderParameter("lamp_color", new Color(1.0f, 0.90f, 0.68f));
+		m.SetShaderParameter("curtain_color", new Color(0.78f, 0.22f, 0.20f));
+		m.SetShaderParameter("reflect_strength", 0.45f);
+		m.SetShaderParameter("dirt_amount", 0.22f);
 		return m;
 	}
 
@@ -212,6 +218,8 @@ public static class MaterialLibrary
 		m.SetShaderParameter("border_color", border);
 		m.SetShaderParameter("glyph_color", glyph);
 		m.SetShaderParameter("glyph_rows", rows);
+		m.SetShaderParameter("glyph_columns", vertical ? 1f : Mathf.Max(3f, rows * 0.75f));
+		m.SetShaderParameter("glyph_weight", 0.145f);
 		m.SetShaderParameter("vertical_layout", vertical);
 		m.SetShaderParameter("seed", seed);
 		m.SetShaderParameter("emission_energy", energy);
@@ -241,7 +249,9 @@ public static class MaterialLibrary
 
 	public static ShaderMaterial CanalWater()
 	{
-		return new ShaderMaterial { Shader = Load(ref _water, "res://shaders/canal_water.gdshader") };
+		var m = new ShaderMaterial { Shader = Load(ref _water, "res://shaders/canal_water.gdshader") };
+		TimeOfDay.RegisterWaterMaterial(m);
+		return m;
 	}
 
 	public static ShaderMaterial Ridge(int layer, float seed)
@@ -305,14 +315,22 @@ public static class MaterialLibrary
 
 	public static StandardMaterial3D Glass(Color tint, float roughness = 0.06f)
 	{
+		// Opaque-leaning fake glass: real alpha-0.22 sheets read as broken voids.
+		var c = tint;
+		if (c.A < 0.55f)
+		{
+			c.A = 0.62f;
+		}
+
 		return new StandardMaterial3D
 		{
-			AlbedoColor = tint,
-			Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+			AlbedoColor = c,
+			Transparency = BaseMaterial3D.TransparencyEnum.AlphaDepthPrePass,
 			Roughness = roughness,
-			Metallic = 0.3f,
-			MetallicSpecular = 0.9f,
-			CullMode = BaseMaterial3D.CullModeEnum.Disabled
+			Metallic = 0.15f,
+			MetallicSpecular = 0.85f,
+			CullMode = BaseMaterial3D.CullModeEnum.Disabled,
+			RefractionEnabled = false
 		};
 	}
 

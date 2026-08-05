@@ -33,9 +33,11 @@ public partial class TimeOfDay : Node
 	private DirectionalLight3D _moon = null!;
 	private DirectionalLight3D _fill = null!;
 	private ShaderMaterial _skyMaterial = null!;
+	private float _lastAppliedHour = float.NaN;
 
 	private static readonly List<ShaderMaterial> NightMaterials = new();
 	private static readonly List<ShaderMaterial> RidgeMaterials = new();
+	private static readonly List<ShaderMaterial> WaterMaterials = new();
 	private static readonly List<(StandardMaterial3D mat, float baseEnergy)> LampMaterials = new();
 	private static readonly List<Light3D> StreetLights = new();
 
@@ -51,6 +53,12 @@ public partial class TimeOfDay : Node
 	public static void RegisterRidgeMaterial(ShaderMaterial m)
 	{
 		RidgeMaterials.Add(m);
+		Instance?.PushMaterialState();
+	}
+
+	public static void RegisterWaterMaterial(ShaderMaterial m)
+	{
+		WaterMaterials.Add(m);
 		Instance?.PushMaterialState();
 	}
 
@@ -71,6 +79,7 @@ public partial class TimeOfDay : Node
 	{
 		NightMaterials.Clear();
 		RidgeMaterials.Clear();
+		WaterMaterials.Clear();
 		LampMaterials.Clear();
 		StreetLights.Clear();
 	}
@@ -171,6 +180,23 @@ public partial class TimeOfDay : Node
 			GlowIntensity = 0.141f, GlowBloom = 0.072f,
 			Brightness = 1.0f, Contrast = 1.04f, Saturation = 1.02f,
 			Stars = 0f, Night = 0f, RidgeHaze = 0.5f, RidgeTint = new Color(0.48f, 0.54f, 0.60f)
+		},
+		// ---- 13:00 noon -------------------------------------------------
+		new()
+		{
+			Hour = 13f, SunElevation = 58f, AzimuthOffset = 0f,
+			SunColor = new Color(1.0f, 0.98f, 0.94f), SunEnergy = 2.35f, ShadowOpacity = 0.9f,
+			FillColor = new Color(0.58f, 0.72f, 0.98f), FillEnergy = 0.26f, MoonEnergy = 0f,
+			Zenith = new Color(0.12f, 0.32f, 0.74f), Mid = new Color(0.40f, 0.62f, 0.94f),
+			HorizonCol = new Color(0.82f, 0.88f, 0.96f), GroundCol = new Color(0.52f, 0.50f, 0.46f),
+			CloudLit = new Color(1.0f, 1.0f, 1.0f), CloudShadow = new Color(0.58f, 0.62f, 0.74f),
+			CloudRim = new Color(1.0f, 0.98f, 0.92f), CloudCoverage = 0.32f, SkyExposure = 1.02f,
+			AmbientColor = new Color(0.88f, 0.90f, 0.98f), AmbientEnergy = 0.78f,
+			FogColor = new Color(0.84f, 0.88f, 0.96f), FogDensity = 0.00120f,
+			VolDensity = 0.00320f, VolAlbedo = new Color(0.94f, 0.96f, 1.0f), VolEmissionEnergy = 0.008f,
+			GlowIntensity = 0.120f, GlowBloom = 0.060f,
+			Brightness = 1.01f, Contrast = 1.03f, Saturation = 1.0f,
+			Stars = 0f, Night = 0f, RidgeHaze = 0.42f, RidgeTint = new Color(0.50f, 0.56f, 0.62f)
 		},
 		// ---- 16:40 late afternoon ---------------------------------------
 		new()
@@ -288,7 +314,13 @@ public partial class TimeOfDay : Node
 		if (!Paused && TimeScale > 0f)
 		{
 			Hour = Mathf.PosMod(Hour + TimeScale * (float)delta, 24f);
-			Apply();
+			// Sky radiance is expensive; only re-grade when the clock moved enough
+			// to matter. Stops the horizon from shimmering as uniforms thrash.
+			if (float.IsNaN(_lastAppliedHour) || Mathf.Abs(Hour - _lastAppliedHour) >= 0.012f
+				|| (Hour < _lastAppliedHour && _lastAppliedHour - Hour > 12f))
+			{
+				Apply();
+			}
 		}
 	}
 
@@ -296,6 +328,7 @@ public partial class TimeOfDay : Node
 	public void SetHour(float hour)
 	{
 		Hour = Mathf.PosMod(hour, 24f);
+		_lastAppliedHour = float.NaN;
 		Apply();
 	}
 
@@ -384,6 +417,7 @@ public partial class TimeOfDay : Node
 			return;
 		}
 
+		_lastAppliedHour = Hour;
 		var k = Sample(Hour);
 		NightBlend = k.Night;
 
@@ -474,6 +508,13 @@ public partial class TimeOfDay : Node
 			m.SetShaderParameter("sun_wash", k.SunColor);
 			m.SetShaderParameter("sun_wash_amount", Mathf.Lerp(0.05f, 0.45f, k.Night < 0.5f ? 1f - Mathf.Abs(k.SunElevation) / 25f : 0f));
 			m.SetShaderParameter("tree_color", k.RidgeTint.Darkened(0.25f));
+		}
+
+		foreach (var m in WaterMaterials)
+		{
+			m.SetShaderParameter("sky_color", k.HorizonCol.Lerp(k.Mid, 0.35f));
+			m.SetShaderParameter("shallow_color", k.HorizonCol.Darkened(0.45f).Lerp(new Color(0.22f, 0.34f, 0.36f), 0.55f));
+			m.SetShaderParameter("deep_color", k.Zenith.Darkened(0.35f).Lerp(new Color(0.08f, 0.16f, 0.20f), 0.65f));
 		}
 
 		// Street lamps and vending glow fade in as the sky goes down.

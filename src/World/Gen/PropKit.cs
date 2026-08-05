@@ -157,8 +157,11 @@ public static class PropKit
 
 			var body = new MeshKit();
 			var trim = new MeshKit();
-			// Carcass, slightly recessed face.
-			body.Box(new Vector3(0f, h * 0.5f, 0.02f), new Vector3(w, h, d), new Vector2(2f, 2f), BoxFace.NegZ | BoxFace.Bottom);
+			// Solid carcass — keep the front face so the shell is never a hollow void
+			// if the drink panel is briefly culled during compile.
+			body.Box(new Vector3(0f, h * 0.5f, 0.02f), new Vector3(w, h, d), new Vector2(2f, 2f), BoxFace.Bottom);
+			// Recess the front slightly so the panel sits proud.
+			trim.Box(new Vector3(0f, h * 0.5f - 0.05f, -d * 0.5f + 0.04f), new Vector3(w - 0.08f, h - 0.28f, 0.04f), new Vector2(2f, 2f));
 			// Plinth and levelling feet.
 			trim.Box(new Vector3(0f, 0.035f, 0.02f), new Vector3(w - 0.05f, 0.07f, d - 0.05f), new Vector2(3f, 3f));
 			// Brand band along the top.
@@ -166,11 +169,12 @@ public static class PropKit
 
 			var face = new MeshKit();
 			face.SetColor(new Color(rng.Float(), 1f, 0f, 1f));
+			// Face −Z so the drink panel is visible from the street.
 			face.QuadUnit(
-				new Vector3(-w * 0.5f + 0.03f, 0.10f, -d * 0.5f - 0.005f),
 				new Vector3(w * 0.5f - 0.03f, 0.10f, -d * 0.5f - 0.005f),
-				new Vector3(w * 0.5f - 0.03f, h - 0.22f, -d * 0.5f - 0.005f),
-				new Vector3(-w * 0.5f + 0.03f, h - 0.22f, -d * 0.5f - 0.005f));
+				new Vector3(-w * 0.5f + 0.03f, 0.10f, -d * 0.5f - 0.005f),
+				new Vector3(-w * 0.5f + 0.03f, h - 0.22f, -d * 0.5f - 0.005f),
+				new Vector3(w * 0.5f - 0.03f, h - 0.22f, -d * 0.5f - 0.005f));
 
 			var carcassColor = rng.Pick(new[]
 			{
@@ -208,21 +212,24 @@ public static class PropKit
 				Shape = new BoxShape3D { Size = new Vector3(w, h, d) }
 			});
 
-			// The pool of light a vending machine throws on the pavement at night.
-			var light = new OmniLight3D
+			// Soft glow on the bank, not one OmniLight per machine (that stutters).
+			if (i == count / 2)
 			{
-				Name = "Glow",
-				Position = new Vector3(0f, 1.15f, -d * 0.5f - 0.55f),
-				LightColor = new Color(0.92f, 0.96f, 1.0f),
-				LightEnergy = 2.4f,
-				OmniRange = 5.2f,
-				OmniAttenuation = 1.6f,
-				ShadowEnabled = false,
-				LightVolumetricFogEnergy = 1.5f
-			};
-			light.SetMeta("base_energy", 2.4f);
-			machine.AddChild(light);
-			TimeOfDay.RegisterStreetLight(light);
+				var light = new OmniLight3D
+				{
+					Name = "Glow",
+					Position = new Vector3(0f, 1.15f, -d * 0.5f - 0.55f),
+					LightColor = new Color(0.92f, 0.96f, 1.0f),
+					LightEnergy = 1.6f,
+					OmniRange = 4.2f,
+					OmniAttenuation = 1.6f,
+					ShadowEnabled = false,
+					LightVolumetricFogEnergy = 1.0f
+				};
+				light.SetMeta("base_energy", 1.6f);
+				machine.AddChild(light);
+				TimeOfDay.RegisterStreetLight(light);
+			}
 		}
 
 		return root;
@@ -399,11 +406,11 @@ public static class PropKit
 			Name = "Glow",
 			Position = new Vector3(0f, height * 0.5f, -0.35f),
 			LightColor = color.Lerp(new Color(1f, 0.95f, 0.85f), 0.65f),
-			LightEnergy = 1.4f,
-			OmniRange = 3.4f,
+			LightEnergy = 0.85f,
+			OmniRange = 2.4f,
 			ShadowEnabled = false
 		};
-		light.SetMeta("base_energy", 1.4f);
+		light.SetMeta("base_energy", 0.85f);
 		root.AddChild(light);
 		TimeOfDay.RegisterStreetLight(light);
 		return root;
@@ -974,18 +981,39 @@ public static class PropKit
 
 		var k = new MeshKit();
 		var lids = new MeshKit();
+		var liner = new MeshKit();
 		for (var i = 0; i < 2; i++)
 		{
 			var x = (i - 0.5f) * 0.62f;
-			k.Cylinder(new Vector3(x, 0f, 0f), new Vector3(x, 0.86f, 0f), 0.25f, 0.27f, 14, capEnd: false);
+			// Closed cylinder with bottom so the bin never reads as a hollow void.
+			k.Cylinder(new Vector3(x, 0.02f, 0f), new Vector3(x, 0.86f, 0f), 0.25f, 0.27f, 14, capStart: true, capEnd: false);
+			// Dark inner floor so looking into the mouth is not the sidewalk.
+			liner.Cylinder(new Vector3(x, 0.04f, 0f), new Vector3(x, 0.06f, 0f), 0.22f, 0.22f, 12, capStart: true, capEnd: true);
 			lids.Cylinder(new Vector3(x, 0.86f, 0f), new Vector3(x, 0.94f, 0f), 0.28f, 0.24f, 14);
-			// Opening in the lid.
 			lids.Cylinder(new Vector3(x, 0.90f, 0f), new Vector3(x, 0.95f, 0f), 0.11f, 0.10f, 10);
 		}
 
-		var colors = new[] { new Color(0.16f, 0.36f, 0.55f), new Color(0.72f, 0.66f, 0.16f) };
-		root.AddChild(new MeshInstance3D { Name = "Bodies", Mesh = k.Build(), MaterialOverride = MaterialLibrary.PaintedMetal(colors[rng.RangeInt(0, 2)], 0.55f) });
-		root.AddChild(new MeshInstance3D { Name = "Lids", Mesh = lids.Build(), MaterialOverride = MaterialLibrary.PaintedMetal(new Color(0.22f, 0.22f, 0.23f), 0.5f) });
+		var colors = new[] { new Color(0.18f, 0.40f, 0.58f), new Color(0.72f, 0.66f, 0.16f) };
+		var bodyColor = colors[rng.RangeInt(0, 2)];
+		root.AddChild(new MeshInstance3D
+		{
+			Name = "Bodies",
+			Mesh = k.Build(),
+			MaterialOverride = MaterialLibrary.PaintedMetal(bodyColor, 0.48f)
+		});
+		root.AddChild(new MeshInstance3D
+		{
+			Name = "Liner",
+			Mesh = liner.Build(),
+			MaterialOverride = MaterialLibrary.Solid(new Color(0.12f, 0.12f, 0.13f), 0.9f),
+			CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
+		});
+		root.AddChild(new MeshInstance3D
+		{
+			Name = "Lids",
+			Mesh = lids.Build(),
+			MaterialOverride = MaterialLibrary.PaintedMetal(new Color(0.22f, 0.22f, 0.23f), 0.5f)
+		});
 
 		var body = new StaticBody3D { Name = "Collision", CollisionLayer = 1, CollisionMask = 0 };
 		body.AddChild(new CollisionShape3D { Position = new Vector3(0f, 0.45f, 0f), Shape = new BoxShape3D { Size = new Vector3(1.1f, 0.9f, 0.56f) } });
@@ -1250,11 +1278,12 @@ public static class PropKit
 		parent.AddChild(root);
 
 		var k = new MeshKit();
-		k.Box(new Vector3(0f, 0.44f, 0f), new Vector3(1.15f, 0.88f, 0.72f), new Vector2(2f, 2f), BoxFace.Bottom | BoxFace.Top);
+		// Solid closed cabinet — no open top/bottom that reads as a hollow void.
+		k.Box(new Vector3(0f, 0.44f, 0f), new Vector3(1.15f, 0.88f, 0.72f), new Vector2(2f, 2f), BoxFace.Bottom);
 		k.Box(new Vector3(0f, 0.90f, 0f), new Vector3(1.18f, 0.06f, 0.75f), new Vector2(3f, 3f));
 
 		var lid = new MeshKit();
-		lid.Box(new Vector3(0f, 0.88f, 0f), new Vector3(1.02f, 0.03f, 0.60f), new Vector2(3f, 3f));
+		lid.Box(new Vector3(0f, 0.94f, 0f), new Vector3(1.05f, 0.04f, 0.64f), new Vector2(3f, 3f));
 
 		root.AddChild(new MeshInstance3D { Name = "Body", Mesh = k.Build(), MaterialOverride = MaterialLibrary.PaintedMetal(new Color(0.85f, 0.86f, 0.86f), 0.4f) });
 		root.AddChild(new MeshInstance3D

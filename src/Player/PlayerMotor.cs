@@ -9,6 +9,7 @@ public partial class PlayerMotor : Node
 
 	public float Speed { get; private set; }
 	public bool IsGrounded { get; private set; }
+	public bool IsSprinting { get; private set; }
 	public Vector3 HorizontalVelocity { get; private set; }
 
 	private CharacterBody3D _body = null!;
@@ -40,6 +41,7 @@ public partial class PlayerMotor : Node
 			Speed = 0f;
 			HorizontalVelocity = Vector3.Zero;
 			IsGrounded = _body.IsOnFloor();
+			IsSprinting = false;
 			return;
 		}
 
@@ -58,7 +60,8 @@ public partial class PlayerMotor : Node
 			wish = wish.Normalized();
 		}
 
-		var targetSpeed = Input.IsActionPressed("slow_walk") ? settings.SlowSpeed : settings.WalkSpeed;
+		IsSprinting = Input.IsActionPressed("sprint") && wish.LengthSquared() > 0.01f;
+		var targetSpeed = IsSprinting ? settings.SprintSpeed : settings.WalkSpeed;
 		var targetVel = wish * targetSpeed;
 
 		var velocity = _body.Velocity;
@@ -68,13 +71,21 @@ public partial class PlayerMotor : Node
 			: settings.Deceleration;
 		horizontal = horizontal.MoveToward(targetVel, rate * dt);
 
-		if (!_body.IsOnFloor())
+		var onFloor = _body.IsOnFloor();
+		if (onFloor)
 		{
-			velocity.Y -= settings.Gravity * dt;
+			if (Input.IsActionJustPressed("jump") && settings.JumpVelocity > 0f)
+			{
+				velocity.Y = settings.JumpVelocity;
+			}
+			else
+			{
+				velocity.Y = -0.1f;
+			}
 		}
 		else
 		{
-			velocity.Y = -0.1f;
+			velocity.Y -= settings.Gravity * dt;
 		}
 
 		velocity.X = horizontal.X;

@@ -14,9 +14,9 @@ namespace SmolProject.World;
 public partial class PetalSystem : Node3D
 {
 	[Export] public float AreaSize { get; set; } = 34f;
-	[Export] public float Ceiling { get; set; } = 8.5f;
-	[Export] public int DriftAmount { get; set; } = 700;
-	[Export] public int GustAmount { get; set; } = 420;
+	[Export] public float Ceiling { get; set; } = 5.8f;
+	[Export] public int DriftAmount { get; set; } = 520;
+	[Export] public int GustAmount { get; set; } = 380;
 	[Export] public int MaxGroundPetals { get; set; } = 900;
 	[Export] public bool FollowCamera { get; set; } = true;
 
@@ -48,13 +48,14 @@ public partial class PetalSystem : Node3D
 		{
 			Name = "Drift",
 			Amount = DriftAmount,
-			Lifetime = 14f,
+			Lifetime = 7.5f,
 			Randomness = 0.8f,
 			FixedFps = 30,
 			Interpolate = true,
 			DrawPass1 = petalMesh,
 			ProcessMaterial = _driftProcess,
 			MaterialOverride = petalMat,
+			TransformAlign = GpuParticles3D.TransformAlignEnum.ZBillboardYToVelocity,
 			VisibilityAabb = new Aabb(new Vector3(-AreaSize, -Ceiling - 4f, -AreaSize), new Vector3(AreaSize * 2f, Ceiling + 8f, AreaSize * 2f)),
 			CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
 		};
@@ -65,7 +66,7 @@ public partial class PetalSystem : Node3D
 		{
 			Name = "Gust",
 			Amount = GustAmount,
-			Lifetime = 7f,
+			Lifetime = 4.5f,
 			Randomness = 0.9f,
 			Emitting = false,
 			FixedFps = 30,
@@ -73,6 +74,7 @@ public partial class PetalSystem : Node3D
 			DrawPass1 = petalMesh,
 			ProcessMaterial = _gustProcess,
 			MaterialOverride = petalMat,
+			TransformAlign = GpuParticles3D.TransformAlignEnum.ZBillboardYToVelocity,
 			VisibilityAabb = new Aabb(new Vector3(-AreaSize, -Ceiling - 4f, -AreaSize), new Vector3(AreaSize * 2f, Ceiling + 8f, AreaSize * 2f)),
 			CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
 		};
@@ -112,9 +114,9 @@ public partial class PetalSystem : Node3D
 		if (wind != null)
 		{
 			var v = wind.WindVector;
-			_driftProcess.Gravity = new Vector3(v.X * 0.85f, -0.42f, v.Z * 0.85f);
-			_driftProcess.TurbulenceNoiseSpeed = new Vector3(v.X, 0.15f, v.Z) * 0.6f;
-			_gustProcess.Gravity = new Vector3(v.X * 2.6f, -0.30f, v.Z * 2.6f);
+			_driftProcess.Gravity = new Vector3(v.X * 1.1f, -1.55f, v.Z * 1.1f);
+			_driftProcess.TurbulenceNoiseSpeed = new Vector3(v.X, 0.2f, v.Z) * 0.7f;
+			_gustProcess.Gravity = new Vector3(v.X * 3.0f, -1.1f, v.Z * 3.0f);
 
 			// Fire the burst layer on the rising edge of a gust.
 			var g = wind.GustEnvelope;
@@ -151,27 +153,26 @@ public partial class PetalSystem : Node3D
 	{
 		var m = new ParticleProcessMaterial
 		{
-			Direction = new Vector3(0f, -1f, 0f),
-			Spread = gust ? 60f : 30f,
-			InitialVelocityMin = gust ? 1.4f : 0.25f,
-			InitialVelocityMax = gust ? 3.4f : 0.9f,
-			Gravity = new Vector3(0.4f, gust ? -0.3f : -0.45f, -0.2f),
-			AngularVelocityMin = gust ? -320f : -140f,
-			AngularVelocityMax = gust ? 320f : 140f,
-			// Petals tumble as they fall — the single biggest tell of a good petal VFX.
+			Direction = new Vector3(0.35f, -1f, -0.15f),
+			Spread = gust ? 55f : 28f,
+			InitialVelocityMin = gust ? 1.6f : 0.55f,
+			InitialVelocityMax = gust ? 3.8f : 1.4f,
+			Gravity = new Vector3(0.5f, gust ? -1.2f : -1.6f, -0.25f),
+			AngularVelocityMin = gust ? -280f : -120f,
+			AngularVelocityMax = gust ? 280f : 120f,
 			AngleMin = 0f,
 			AngleMax = 360f,
-			DampingMin = 0.25f,
-			DampingMax = 0.9f,
-			ScaleMin = gust ? 0.55f : 0.7f,
-			ScaleMax = gust ? 1.15f : 1.35f,
+			DampingMin = 0.2f,
+			DampingMax = 0.7f,
+			ScaleMin = gust ? 0.7f : 0.85f,
+			ScaleMax = gust ? 1.35f : 1.45f,
 			EmissionShape = ParticleProcessMaterial.EmissionShapeEnum.Box,
-			EmissionBoxExtents = new Vector3(AreaSize * 0.5f, gust ? 3.2f : 1.6f, AreaSize * 0.5f),
+			EmissionBoxExtents = new Vector3(AreaSize * 0.45f, gust ? 2.2f : 1.1f, AreaSize * 0.45f),
 			TurbulenceEnabled = true,
-			TurbulenceNoiseStrength = gust ? 2.6f : 1.25f,
-			TurbulenceNoiseScale = gust ? 1.8f : 2.6f,
-			TurbulenceInfluenceMin = 0.25f,
-			TurbulenceInfluenceMax = 0.75f,
+			TurbulenceNoiseStrength = gust ? 2.4f : 1.15f,
+			TurbulenceNoiseScale = gust ? 1.6f : 2.2f,
+			TurbulenceInfluenceMin = 0.3f,
+			TurbulenceInfluenceMax = 0.8f,
 			Color = Colors.White
 		};
 
@@ -198,7 +199,7 @@ public partial class PetalSystem : Node3D
 	{
 		return _petalMesh ??= new QuadMesh
 		{
-			Size = new Vector2(0.075f, 0.058f),
+			Size = new Vector2(0.12f, 0.095f),
 			Orientation = PlaneMesh.OrientationEnum.Z
 		};
 	}

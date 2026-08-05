@@ -171,29 +171,38 @@ public static class ProceduralAudio
 	public static AudioStreamWav Footstep(SurfaceType surface, int variant)
 	{
 		var rng = new Random(unchecked((int)surface * 7919 + variant * 104729));
-		var buf = new Buffer(0.38f);
+		var buf = new Buffer(0.42f);
 
-		float impactFreq, decay, scuff, bright, body;
+		float heelFreq, toeFreq, decay, scuff, bright, body, thump;
 		switch (surface)
 		{
 			case SurfaceType.Wood:
-				impactFreq = 190f; decay = 26f; scuff = 0.20f; bright = 0.30f; body = 0.9f;
+				heelFreq = 175f; toeFreq = 420f; decay = 22f; scuff = 0.28f; bright = 0.34f; body = 1.0f; thump = 0.55f;
 				break;
 			case SurfaceType.Leaves:
-				impactFreq = 900f; decay = 12f; scuff = 0.95f; bright = 0.75f; body = 0.35f;
+				heelFreq = 780f; toeFreq = 1400f; decay = 10f; scuff = 1.05f; bright = 0.78f; body = 0.4f; thump = 0.15f;
 				break;
 			case SurfaceType.Dirt:
-				impactFreq = 130f; decay = 34f; scuff = 0.55f; bright = 0.18f; body = 0.7f;
+				heelFreq = 110f; toeFreq = 260f; decay = 28f; scuff = 0.62f; bright = 0.16f; body = 0.85f; thump = 0.7f;
 				break;
 			case SurfaceType.Concrete:
-				impactFreq = 340f; decay = 45f; scuff = 0.28f; bright = 0.55f; body = 0.75f;
+				heelFreq = 300f; toeFreq = 780f; decay = 38f; scuff = 0.32f; bright = 0.58f; body = 0.9f; thump = 0.45f;
 				break;
 			default: // Asphalt
-				impactFreq = 260f; decay = 40f; scuff = 0.35f; bright = 0.42f; body = 0.8f;
+				heelFreq = 230f; toeFreq = 620f; decay = 34f; scuff = 0.40f; bright = 0.46f; body = 0.95f; thump = 0.5f;
 				break;
 		}
 
-		// Heel strike
+		// Low thump — the weight of the foot hitting the ground.
+		for (var i = 0; i < buf.Length; i++)
+		{
+			var t = buf.T(i);
+			var env = Mathf.Exp(-t * (decay * 0.55f));
+			var th = Mathf.Sin(t * Mathf.Tau * (55f + (float)rng.NextDouble() * 18f)) * env * thump;
+			buf.Add(i, th);
+		}
+
+		// Heel strike: short noise burst.
 		for (var i = 0; i < buf.Length; i++)
 		{
 			var t = buf.T(i);
@@ -201,35 +210,44 @@ public static class ProceduralAudio
 			buf.Add(i, Noise(rng) * env * body);
 		}
 
-		Resonate(buf.Data, impactFreq * (0.9f + (float)rng.NextDouble() * 0.2f), 3.5f, 0.7f);
-		LowPass(buf.Data, Mathf.Lerp(0.06f, 0.5f, bright));
+		Resonate(buf.Data, heelFreq * (0.92f + (float)rng.NextDouble() * 0.16f), 4.2f, 0.78f);
+		LowPass(buf.Data, Mathf.Lerp(0.05f, 0.42f, bright));
 
-		// Scuff: a slower, brighter noise swell just after the strike.
-		var scuffStart = (int)(0.02f * SampleRate);
+		// Toe / mid-foot click a few ms later — this is what sells a real step.
+		var toeAt = (int)((0.018f + (float)rng.NextDouble() * 0.012f) * SampleRate);
+		for (var i = 0; i < 900 && toeAt + i < buf.Length; i++)
+		{
+			var t = i / (float)SampleRate;
+			var env = Mathf.Exp(-t * (decay * 1.35f));
+			buf.Add(toeAt + i, Noise(rng) * env * body * 0.55f);
+			buf.Add(toeAt + i, Mathf.Sin(t * Mathf.Tau * toeFreq) * env * 0.22f * bright);
+		}
+
+		// Scuff: slower brighter noise after the strike.
+		var scuffStart = (int)(0.025f * SampleRate);
 		for (var i = scuffStart; i < buf.Length; i++)
 		{
 			var t = buf.T(i - scuffStart);
-			var env = Mathf.Exp(-t * (surface == SurfaceType.Leaves ? 9f : 20f)) * (1f - Mathf.Exp(-t * 90f));
-			buf.Add(i, Noise(rng) * env * scuff * 0.55f);
+			var env = Mathf.Exp(-t * (surface == SurfaceType.Leaves ? 8f : 18f)) * (1f - Mathf.Exp(-t * 100f));
+			buf.Add(i, Noise(rng) * env * scuff * 0.6f);
 		}
 
 		if (surface == SurfaceType.Leaves)
 		{
-			// Individual crackles — this is what makes dry leaves read as leaves.
-			for (var c = 0; c < 14; c++)
+			for (var c = 0; c < 18; c++)
 			{
-				var at = (int)((0.005f + (float)rng.NextDouble() * 0.17f) * SampleRate);
-				var amp = 0.25f + (float)rng.NextDouble() * 0.55f;
-				for (var i = 0; i < 220; i++)
+				var at = (int)((0.004f + (float)rng.NextDouble() * 0.2f) * SampleRate);
+				var amp = 0.22f + (float)rng.NextDouble() * 0.55f;
+				for (var i = 0; i < 260; i++)
 				{
-					buf.Add(at + i, Noise(rng) * amp * Mathf.Exp(-i / 45f));
+					buf.Add(at + i, Noise(rng) * amp * Mathf.Exp(-i / 40f));
 				}
 			}
 
-			HighPass(buf.Data, 0.92f);
+			HighPass(buf.Data, 0.90f);
 		}
 
-		buf.Finish(0.7f);
+		buf.Finish(0.78f);
 		return buf.ToWav();
 	}
 

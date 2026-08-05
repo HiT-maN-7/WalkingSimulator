@@ -8,8 +8,8 @@ render_mode cull_disabled, depth_prepass_alpha, diffuse_lambert, specular_disabl
 uniform vec3 petal_light : source_color = vec3(1.0, 0.94, 0.96);
 uniform vec3 petal_deep : source_color = vec3(0.96, 0.68, 0.78);
 uniform vec3 rim_color : source_color = vec3(1.0, 0.80, 0.86);
-uniform float translucency : hint_range(0.0, 4.0) = 1.9;
-uniform float ambient_lift : hint_range(0.0, 2.0) = 0.55;
+uniform float translucency : hint_range(0.0, 4.0) = 1.4;
+uniform float ambient_lift : hint_range(0.0, 2.0) = 0.22;
 uniform float edge_softness : hint_range(0.0, 0.4) = 0.10;
 
 varying vec3 view_normal;
@@ -55,6 +55,6 @@ void fragment() {
 	SPECULAR = 0.0;
 	BACKLIGHT = vec3(translucency * 0.35);
 	// Constant lift so petals never fall into pure shadow silhouette.
-	EMISSION = col * ambient_lift * 0.16 + rim_color * (1.0 - grad) * 0.05;
+	EMISSION = col * ambient_lift * 0.06;
 	NORMAL = normalize(mix(normalize(view_normal), normalize(VIEW), wrap * 0.4));
 }

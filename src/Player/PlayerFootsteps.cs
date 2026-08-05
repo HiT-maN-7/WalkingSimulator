@@ -38,8 +38,8 @@ public partial class PlayerFootsteps : Node
 		}
 
 		_distanceAccum += _motor.Speed * (float)delta;
-		var walkSpeed = 1.35f;
-		var speedNorm = Mathf.Clamp(_motor.Speed / walkSpeed, 0f, 1f);
+		var walkSpeed = Mathf.Max(_motor.Settings?.WalkSpeed ?? 0.85f, 0.1f);
+		var speedNorm = Mathf.Clamp(_motor.Speed / walkSpeed, 0f, 1.5f);
 		var stride = Mathf.Lerp(s.StrideMax, s.StrideMin, speedNorm);
 
 		if (_distanceAccum < stride)

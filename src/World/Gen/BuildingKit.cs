@@ -173,19 +173,34 @@ public static class BuildingKit
 			var signColor = rng.Pick(SignTones);
 			// Horizontal fascia sign over the shopfront.
 			PropKit.SignBoard(root, new Vector3(0f, GroundFloorHeight - 0.30f, frontZ - 0.16f), 0f,
-				width * 0.88f, 0.62f, signColor, rng.Range(0f, 100f), vertical: false, rows: 4);
+				width * 0.88f, 0.72f, signColor, rng.Range(0f, 100f), vertical: false, rows: 5);
 
 			// Vertical projecting sign (袖看板) on one side.
-			if (rng.Chance(0.7f))
+			if (shopfront || rng.Chance(0.7f))
 			{
 				var sx = rng.Chance(0.5f) ? hw - 0.25f : -hw + 0.25f;
 				PropKit.ProjectingSign(root, new Vector3(sx, GroundFloorHeight + 0.35f, frontZ - 0.10f),
-					0.46f, rng.Range(1.5f, 2.4f), rng.Pick(SignTones), rng.Range(0f, 100f));
+					0.52f, rng.Range(1.7f, 2.5f), rng.Pick(SignTones), rng.Range(0f, 100f));
 			}
 
 			// Noren across the entrance.
 			PropKit.Noren(root, new Vector3(0f, GroundFloorHeight - 0.72f, frontZ - 0.22f), 0f,
-				Mathf.Min(width * 0.7f, 2.2f), 0.62f, rng.Pick(SignTones).Darkened(0.25f), rng.Range(0f, 100f));
+				Mathf.Min(width * 0.75f, 2.4f), 0.72f, rng.Pick(SignTones).Darkened(0.25f), rng.Range(0f, 100f));
+		}
+
+		if (shopfront)
+		{
+			// Fabric awning + a couple of crates so the frontage reads as open trade.
+			ShopAwning(root, timber, new Vector3(0f, GroundFloorHeight - 0.05f, frontZ), width * 0.92f, 1.15f, rng);
+			if (rng.Chance(0.85f))
+			{
+				PropKit.CrateStack(root, new Vector3(-hw * 0.55f, 0f, frontZ - 0.55f), rng.Range(-15f, 15f), rng.NextRaw());
+			}
+
+			if (rng.Chance(0.55f))
+			{
+				PropKit.PlanterBox(root, new Vector3(hw * 0.55f, 0f, frontZ - 0.45f), rng.NextRaw());
+			}
 		}
 
 		if (rng.Chance(0.45f))
@@ -319,6 +334,19 @@ public static class BuildingKit
 			tone.Lightened(0.10f), tone.Darkened(0.25f), rng.Range(0f, 100f), origin.Y), "Trim");
 		AddMesh(root, rail, MaterialLibrary.PaintedMetal(new Color(0.34f, 0.35f, 0.34f), 0.5f), "Railings");
 		AddMesh(root, windows, MaterialLibrary.Window(1.6f), "Windows");
+
+		// Street-level identity: apartments on a shopping spine still need a sign
+		// and a bit of ground-floor commerce so they do not read as blank blocks.
+		var signColor = rng.Pick(SignTones);
+		PropKit.SignBoard(root, new Vector3(0f, FloorHeight - 0.35f, frontZ - walkwayDepth - 0.08f), 0f,
+			Mathf.Min(width * 0.55f, 3.6f), 0.55f, signColor, rng.Range(0f, 100f), vertical: false, rows: 4);
+		PropKit.ProjectingSign(root, new Vector3(hw - 0.35f, FloorHeight + 0.2f, frontZ - 0.05f),
+			0.48f, rng.Range(1.6f, 2.2f), rng.Pick(SignTones), rng.Range(0f, 100f));
+		if (rng.Chance(0.7f))
+		{
+			PropKit.Noren(root, new Vector3(-hw + unitW * 0.5f, FloorHeight - 0.85f, frontZ - 0.15f), 0f,
+				1.4f, 0.65f, signColor.Darkened(0.3f), rng.Range(0f, 100f));
+		}
 
 		// Laundry poles and a few futons over the rail — the detail that sells it.
 		for (var f = 1; f < floors; f++)
@@ -743,8 +771,9 @@ public static class BuildingKit
 		AddMesh(root, stone, MaterialLibrary.Facade(MaterialLibrary.Wall.Concrete,
 			new Color(0.52f, 0.51f, 0.47f), new Color(0.44f, 0.45f, 0.40f), rng.Range(0f, 100f), origin.Y), "Steps");
 
-		// Haiden: a small worship hall, timber posts, deep hipped roof.
+		// Haiden: closed timber hall with a lit interior so it never reads as a black void.
 		var hall = new MeshKit();
+		var interior = new MeshKit();
 		var timber = new MeshKit();
 		var roof = new MeshKit();
 		const float hallW = 6.0f;
@@ -752,21 +781,78 @@ public static class BuildingKit
 		const float hallH = 3.0f;
 		var y0 = platformY;
 
-		hall.Box(new Vector3(0f, y0 + hallH * 0.5f, -12.2f), new Vector3(hallW, hallH, hallD), new Vector2(2f, 2f), BoxFace.Bottom | BoxFace.NegZ);
+		// Outer shell — keep the front open via WallWithOpening (street-facing −Z).
+		hall.Quad(new Vector3(hallW * 0.5f, y0, -12.2f - hallD * 0.5f),
+			new Vector3(hallW * 0.5f, y0, -12.2f + hallD * 0.5f),
+			new Vector3(hallW * 0.5f, y0 + hallH, -12.2f + hallD * 0.5f),
+			new Vector3(hallW * 0.5f, y0 + hallH, -12.2f - hallD * 0.5f));
+		hall.Quad(new Vector3(-hallW * 0.5f, y0, -12.2f + hallD * 0.5f),
+			new Vector3(-hallW * 0.5f, y0, -12.2f - hallD * 0.5f),
+			new Vector3(-hallW * 0.5f, y0 + hallH, -12.2f - hallD * 0.5f),
+			new Vector3(-hallW * 0.5f, y0 + hallH, -12.2f + hallD * 0.5f));
+		hall.Quad(new Vector3(hallW * 0.5f, y0, -12.2f + hallD * 0.5f),
+			new Vector3(-hallW * 0.5f, y0, -12.2f + hallD * 0.5f),
+			new Vector3(-hallW * 0.5f, y0 + hallH, -12.2f + hallD * 0.5f),
+			new Vector3(hallW * 0.5f, y0 + hallH, -12.2f + hallD * 0.5f));
+		// Front facade with porch opening.
+		var frontKit = new MeshKit();
+		frontKit.WallWithOpening(new Vector3(-hallW * 0.5f, y0, -12.2f - hallD * 0.5f),
+			Vector3.Right, Vector3.Up, hallW, hallH, new Rect2(0.55f, 0.0f, hallW - 1.1f, hallH - 0.35f));
+		hall.Append(frontKit);
+
+		// Interior: floor, ceiling, back altar wall — opaque so the porch isn't a void.
+		interior.Quad(
+			new Vector3(-hallW * 0.48f, y0 + 0.02f, -12.2f - hallD * 0.48f),
+			new Vector3(hallW * 0.48f, y0 + 0.02f, -12.2f - hallD * 0.48f),
+			new Vector3(hallW * 0.48f, y0 + 0.02f, -12.2f + hallD * 0.48f),
+			new Vector3(-hallW * 0.48f, y0 + 0.02f, -12.2f + hallD * 0.48f));
+		interior.Quad(
+			new Vector3(-hallW * 0.48f, y0 + hallH - 0.04f, -12.2f + hallD * 0.48f),
+			new Vector3(hallW * 0.48f, y0 + hallH - 0.04f, -12.2f + hallD * 0.48f),
+			new Vector3(hallW * 0.48f, y0 + hallH - 0.04f, -12.2f - hallD * 0.48f),
+			new Vector3(-hallW * 0.48f, y0 + hallH - 0.04f, -12.2f - hallD * 0.48f));
+		// Back wall (faces −Z toward approach).
+		interior.Quad(
+			new Vector3(hallW * 0.46f, y0 + 0.02f, -12.2f + hallD * 0.46f),
+			new Vector3(-hallW * 0.46f, y0 + 0.02f, -12.2f + hallD * 0.46f),
+			new Vector3(-hallW * 0.46f, y0 + hallH - 0.05f, -12.2f + hallD * 0.46f),
+			new Vector3(hallW * 0.46f, y0 + hallH - 0.05f, -12.2f + hallD * 0.46f));
+		// Simple altar shelf.
+		timber.Box(new Vector3(0f, y0 + 0.85f, -12.2f + hallD * 0.35f),
+			new Vector3(2.4f, 0.12f, 0.55f), new Vector2(2f, 2f));
+		timber.Box(new Vector3(0f, y0 + 1.35f, -12.2f + hallD * 0.40f),
+			new Vector3(1.1f, 0.9f, 0.18f), new Vector2(2f, 2f));
+
 		// Open front with four posts.
 		for (var i = 0; i < 4; i++)
 		{
 			var x = Mathf.Lerp(-hallW * 0.5f + 0.25f, hallW * 0.5f - 0.25f, i / 3f);
-			timber.Cylinder(new Vector3(x, y0, -12.2f + hallD * 0.5f), new Vector3(x, y0 + hallH, -12.2f + hallD * 0.5f), 0.13f, 0.12f, 9);
+			timber.Cylinder(new Vector3(x, y0, -12.2f - hallD * 0.5f + 0.08f),
+				new Vector3(x, y0 + hallH, -12.2f - hallD * 0.5f + 0.08f), 0.13f, 0.12f, 9);
 		}
 
 		timber.Box(new Vector3(0f, y0 + hallH + 0.10f, -12.2f), new Vector3(hallW + 0.5f, 0.20f, hallD + 0.6f), new Vector2(2f, 2f));
 		roof.GableRoof(new Vector3(0f, y0 + hallH + 0.20f, -12.2f), new Vector2(hallW, hallD), 1.5f, 1.1f, 0.14f, alongX: true);
 
 		AddMesh(root, hall, MaterialLibrary.Facade(MaterialLibrary.Wall.Plaster,
-			new Color(0.80f, 0.76f, 0.68f), new Color(0.70f, 0.66f, 0.58f), rng.Range(0f, 100f), origin.Y), "Hall");
+			new Color(0.86f, 0.82f, 0.74f), new Color(0.74f, 0.70f, 0.62f), rng.Range(0f, 100f), origin.Y), "Hall");
+		AddMesh(root, interior, MaterialLibrary.Wood(new Color(0.42f, 0.28f, 0.18f)), "HallInterior");
 		AddMesh(root, timber, MaterialLibrary.Wood(new Color(0.36f, 0.14f, 0.09f)), "Posts");
 		AddMesh(root, roof, MaterialLibrary.KawaraRoof(alongX: true), "HallRoof");
+
+		// Warm porch light so the hall never falls into silhouette.
+		var porchLight = new OmniLight3D
+		{
+			Name = "PorchLamp",
+			Position = new Vector3(0f, y0 + hallH - 0.35f, -12.2f - hallD * 0.15f),
+			LightColor = new Color(1.0f, 0.88f, 0.65f),
+			LightEnergy = 1.8f,
+			OmniRange = 6.5f,
+			ShadowEnabled = false
+		};
+		porchLight.SetMeta("base_energy", 1.8f);
+		root.AddChild(porchLight);
+		TimeOfDay.RegisterStreetLight(porchLight);
 
 		PropKit.OfferingBox(root, new Vector3(0f, y0, -10.6f));
 		PropKit.Shimenawa(root, new Vector3(0f, y0 + hallH - 0.25f, -10.05f), hallW * 0.72f);
@@ -869,13 +955,14 @@ public static class BuildingKit
 				}
 
 				k.Quad(
-					new Vector3(x0, y0, 0f), new Vector3(x1, y0, 0f),
-					new Vector3(x1, y1, 0f), new Vector3(x0, y1, 0f));
+					new Vector3(x1, y0, 0f), new Vector3(x0, y0, 0f),
+					new Vector3(x0, y1, 0f), new Vector3(x1, y1, 0f));
 			}
 		}
 	}
 
-	/// <summary>Glazed pane carrying per-window randomisation in its vertex colour.</summary>
+	/// <summary>Glazed pane carrying per-window randomisation in its vertex colour.
+	/// Quads face −Z (street side) so cull_back does not hide them from outside.</summary>
 	private static void AddWindowPane(MeshKit k, Rng rng, Vector3 origin, float width, float height,
 		int gridX, int gridY, float forceCurtain = -1f)
 	{
@@ -883,25 +970,28 @@ public static class BuildingKit
 		var lit = rng.Chance(0.55f) ? rng.Range(0.5f, 1f) : rng.Range(0f, 0.2f);
 		var curtain = forceCurtain >= 0f ? forceCurtain : (rng.Chance(0.45f) ? rng.Range(0.25f, 0.95f) : 0f);
 		k.SetColor(new Color(seed, lit, curtain, 1f));
-		k.QuadUnit(
-			origin,
-			origin + new Vector3(width, 0f, 0f),
-			origin + new Vector3(width, height, 0f),
-			origin + new Vector3(0f, height, 0f));
+		StreetFacingPane(k, origin, width, height);
 		k.SetColor(Colors.White);
 	}
 
 	private static void AddShopfrontPane(MeshKit k, Rng rng, Vector3 origin, float width, float height, float lit = -1f)
 	{
 		var seed = rng.Float();
-		var litValue = lit >= 0f ? lit : rng.Range(0.35f, 1f);
-		k.SetColor(new Color(seed, litValue, 0f, 1f));
-		k.QuadUnit(
-			origin,
-			origin + new Vector3(width, 0f, 0f),
-			origin + new Vector3(width, height, 0f),
-			origin + new Vector3(0f, height, 0f));
+		var litValue = lit >= 0f ? lit : rng.Range(0.65f, 1f);
+		// Curtain amount in B stays low so the interior mapping stays readable.
+		k.SetColor(new Color(seed, litValue, rng.Chance(0.2f) ? 0.25f : 0f, 1f));
+		StreetFacingPane(k, origin, width, height);
 		k.SetColor(Colors.White);
+	}
+
+	/// <summary>XY pane at origin facing −Z (toward the street).</summary>
+	private static void StreetFacingPane(MeshKit k, Vector3 origin, float width, float height)
+	{
+		k.QuadUnit(
+			origin + new Vector3(width, 0f, 0f),
+			origin,
+			origin + new Vector3(0f, height, 0f),
+			origin + new Vector3(width, height, 0f));
 	}
 
 	/// <summary>Interactable sliding entrance door.</summary>
@@ -961,8 +1051,8 @@ public static class BuildingKit
 			var x1 = sign > 0 ? half - 0.04f : -0.05f;
 			gk.SetColor(new Color(rng.Float(), 0.85f, 0f, 1f));
 			gk.QuadUnit(
-				new Vector3(x0, 0.06f, 0.028f), new Vector3(x1, 0.06f, 0.028f),
-				new Vector3(x1, height - 0.06f, 0.028f), new Vector3(x0, height - 0.06f, 0.028f));
+				new Vector3(x1, 0.06f, 0.028f), new Vector3(x0, 0.06f, 0.028f),
+				new Vector3(x0, height - 0.06f, 0.028f), new Vector3(x1, height - 0.06f, 0.028f));
 
 			node.AddChild(new MeshInstance3D
 			{
@@ -1090,6 +1180,65 @@ public static class BuildingKit
 		k.Box(center, new Vector3(0.30f, 0.42f, 0.14f), new Vector2(3f, 3f));
 		k.Box(center + new Vector3(0f, 0f, -0.075f), new Vector3(0.22f, 0.30f, 0.02f), new Vector2(4f, 4f));
 		k.Cylinder(center + new Vector3(0f, -0.26f, 0f), center + new Vector3(0f, -0.55f, 0f), 0.022f, 0.022f, 6);
+	}
+
+	/// <summary>Fabric shop awning: timber arms + a sloping cloth panel.</summary>
+	private static void ShopAwning(Node3D root, MeshKit _, Vector3 hinge, float width, float depth, Rng rng)
+	{
+		var frame = new MeshKit();
+		var cloth = new MeshKit();
+		var hw = width * 0.5f;
+		var drop = rng.Range(0.28f, 0.42f);
+		foreach (var s in new[] { -1f, 1f })
+		{
+			frame.Box(new Vector3(s * (hw - 0.12f), -0.04f, -depth * 0.45f),
+				new Vector3(0.06f, 0.06f, depth * 0.9f), new Vector2(3f, 3f));
+		}
+
+		frame.Box(new Vector3(0f, -0.02f, -0.04f), new Vector3(width * 0.96f, 0.05f, 0.08f), new Vector2(3f, 3f));
+		frame.Box(new Vector3(0f, -drop, -depth + 0.04f), new Vector3(width * 0.96f, 0.05f, 0.08f), new Vector2(3f, 3f));
+
+		const int cols = 10;
+		const int rows = 4;
+		for (var i = 0; i < cols; i++)
+		{
+			for (var j = 0; j < rows; j++)
+			{
+				var u0 = i / (float)cols;
+				var u1 = (i + 1) / (float)cols;
+				var v0 = j / (float)rows;
+				var v1 = (j + 1) / (float)rows;
+				var y0 = Mathf.Lerp(0f, -drop, v0);
+				var y1 = Mathf.Lerp(0f, -drop, v1);
+				var z0 = Mathf.Lerp(-0.05f, -depth, v0);
+				var z1 = Mathf.Lerp(-0.05f, -depth, v1);
+				cloth.Quad(
+					new Vector3(Mathf.Lerp(-hw, hw, u0), y0, z0),
+					new Vector3(Mathf.Lerp(-hw, hw, u1), y0, z0),
+					new Vector3(Mathf.Lerp(-hw, hw, u1), y1, z1),
+					new Vector3(Mathf.Lerp(-hw, hw, u0), y1, z1),
+					explicitUv: true,
+					uvA: new Vector2(u0, v0), uvB: new Vector2(u1, v0),
+					uvC: new Vector2(u1, v1), uvD: new Vector2(u0, v1));
+			}
+		}
+
+		var awningRoot = new Node3D { Name = "Awning", Position = hinge };
+		root.AddChild(awningRoot);
+		awningRoot.AddChild(new MeshInstance3D
+		{
+			Name = "Frame",
+			Mesh = frame.Build(),
+			MaterialOverride = MaterialLibrary.Wood(new Color(0.28f, 0.18f, 0.12f))
+		});
+		awningRoot.AddChild(new MeshInstance3D
+		{
+			Name = "Cloth",
+			Mesh = cloth.Build(),
+			MaterialOverride = MaterialLibrary.Cloth(
+				rng.Pick(SignTones).Lightened(0.15f), rng.Range(0f, 100f), slits: 0, slitStart: 1f, markRows: 1),
+			CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
+		});
 	}
 
 	private static void WaterTank(MeshKit k, Vector3 basePos)

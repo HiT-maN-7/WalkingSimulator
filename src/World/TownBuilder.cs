@@ -26,7 +26,7 @@ public partial class TownBuilder : Node3D
 	/// <summary>Build only the central crossing district (fast iteration).</summary>
 	[Export] public bool SliceOnly { get; set; }
 
-	[Export(PropertyHint.Range, "0,24,0.05")] public float StartHour { get; set; } = 18.1f;
+	[Export(PropertyHint.Range, "0,24,0.05")] public float StartHour { get; set; } = 7.5f;
 
 	private Rng _rng = null!;
 
@@ -77,6 +77,14 @@ public partial class TownBuilder : Node3D
 		AddChild(sun);
 		AddChild(moon);
 		AddChild(fill);
+		AddChild(new WindGlobals
+		{
+			Name = "Wind",
+			BaseStrength = 0.62f,
+			GustMultiplier = 2.8f,
+			GustIntervalMin = 4.5f,
+			GustIntervalMax = 11f
+		});
 		AddChild(new WindMaterialSync { Name = "WindMaterialSync" });
 
 		var tod = new TimeOfDay { Name = "TimeOfDay", Hour = StartHour };
@@ -89,9 +97,18 @@ public partial class TownBuilder : Node3D
 
 	private void BuildGround()
 	{
-		// A wide apron under everything so the districts never show a void edge.
-		StreetKit.GroundPatch(this, new Vector3(0f, 0f, 6f), new Vector2(150f, 190f),
+		// Wide continuous apron so districts never drop into empty space.
+		StreetKit.GroundPatch(this, new Vector3(0f, 0f, 4f), new Vector2(220f, 260f),
 			MaterialLibrary.PackedEarth(), SurfaceType.Dirt, -0.02f, 0f, "Apron");
+		// Soft field rings beyond the streets so looking past shops isn't a cliff.
+		StreetKit.GroundPatch(this, new Vector3(28f, 0f, 10f), new Vector2(36f, 120f),
+			MaterialLibrary.PackedEarth(), SurfaceType.Dirt, -0.015f, 0f, "EastField");
+		StreetKit.GroundPatch(this, new Vector3(-32f, 0f, 5f), new Vector2(28f, 100f),
+			MaterialLibrary.PackedEarth(), SurfaceType.Dirt, -0.015f, 0f, "WestBank");
+		StreetKit.GroundPatch(this, new Vector3(0f, 0f, 78f), new Vector2(70f, 40f),
+			MaterialLibrary.PackedEarth(), SurfaceType.Dirt, -0.015f, 0f, "NorthField");
+		StreetKit.GroundPatch(this, new Vector3(0f, 0f, -72f), new Vector2(80f, 45f),
+			MaterialLibrary.PackedEarth(), SurfaceType.Dirt, -0.015f, 0f, "SouthGrove");
 	}
 
 	// -------------------------------------------------------------- crossing
@@ -178,7 +195,7 @@ public partial class TownBuilder : Node3D
 		while (z < 45f)
 		{
 			var width = _rng.Range(5.0f, 8.0f);
-			if (_rng.Chance(0.3f))
+			if (_rng.Chance(0.12f))
 			{
 				BuildingKit.Apartment(root, new Vector3(9.4f, 0f, z + width * 0.5f), 90f, width, 8.5f,
 					_rng.RangeInt(3, 5), Seed ^ (ulong)(200 + i));
@@ -186,7 +203,7 @@ public partial class TownBuilder : Node3D
 			else
 			{
 				BuildingKit.Machiya(root, new Vector3(9.0f, 0f, z + width * 0.5f), 90f, width, 7.0f,
-					2, Seed ^ (ulong)(300 + i), shopfront: _rng.Chance(0.7f));
+					2, Seed ^ (ulong)(300 + i), shopfront: true);
 			}
 
 			z += width + _rng.Range(0.1f, 0.4f);
@@ -273,8 +290,8 @@ public partial class TownBuilder : Node3D
 		PropKit.StreetLamp(root, new Vector3(5.6f, 0f, -36f), 0f);
 
 		BuildingKit.Machiya(root, new Vector3(9.2f, 0f, -24f), 90f, 6.0f, 8.0f, 2, Seed ^ 131, shopfront: true);
-		BuildingKit.Apartment(root, new Vector3(10.0f, 0f, -32f), 90f, 8.5f, 9f, 3, Seed ^ 132);
-		BuildingKit.Machiya(root, new Vector3(9.2f, 0f, -39.5f), 90f, 6.5f, 8.0f, 2, Seed ^ 133);
+		BuildingKit.Machiya(root, new Vector3(10.0f, 0f, -32f), 90f, 7.5f, 8.5f, 2, Seed ^ 132, shopfront: true);
+		BuildingKit.Machiya(root, new Vector3(9.2f, 0f, -39.5f), 90f, 6.5f, 8.0f, 2, Seed ^ 133, shopfront: true);
 
 		StreetKit.PetalDrift(root, new Vector3(-5.3f, 0f, -33f), new Vector2(1.4f, 6f), Seed ^ 141);
 	}
@@ -286,30 +303,37 @@ public partial class TownBuilder : Node3D
 		var root = new Node3D { Name = "D_Shrine" };
 		AddChild(root);
 
-		StreetKit.GroundPatch(root, new Vector3(0f, 0f, -48f), new Vector2(26f, 14f),
+		StreetKit.GroundPatch(root, new Vector3(0f, 0f, -50f), new Vector2(40f, 28f),
 			MaterialLibrary.PackedEarth(), SurfaceType.Dirt, 0.01f, 0f, "Approach");
+		StreetKit.GroundPatch(root, new Vector3(0f, 0f, -62f), new Vector2(32f, 18f),
+			MaterialLibrary.PackedEarth(), SurfaceType.Dirt, 0.01f, 0f, "HallYard");
 
 		BuildingKit.ShrineApproach(root, new Vector3(0f, 0f, -52f), Seed ^ 151);
 
 		// A grove behind the shrine, dense and old.
-		for (var i = 0; i < 10; i++)
+		for (var i = 0; i < 14; i++)
 		{
-			var a = i / 10f * Mathf.Tau;
-			var r = _rng.Range(9f, 15f);
-			var p = new Vector3(Mathf.Cos(a) * r, 0f, -58f + Mathf.Sin(a) * r * 0.6f);
-			if (Mathf.Abs(p.X) < 3.2f && p.Z > -60f)
+			var a = i / 14f * Mathf.Tau;
+			var r = _rng.Range(10f, 18f);
+			var p = new Vector3(Mathf.Cos(a) * r, 0f, -60f + Mathf.Sin(a) * r * 0.55f);
+			if (Mathf.Abs(p.X) < 3.5f && p.Z > -62f)
 			{
-				continue; // keep the axis to the shrine clear
+				continue;
 			}
 
 			PlantTree(root, p, i % 3 == 0 ? TreeBuilder.Profile.Old() : TreeBuilder.Profile.Street());
 		}
+
+		// Extra approach trees framing the path.
+		PlantTree(root, new Vector3(-5.5f, 0f, -44f), TreeBuilder.Profile.Street());
+		PlantTree(root, new Vector3(5.5f, 0f, -44f), TreeBuilder.Profile.Street());
 
 		PropKit.StoneLantern(root, new Vector3(-2.6f, 0f, -47f), 12f);
 		PropKit.StoneLantern(root, new Vector3(2.6f, 0f, -47f), -8f);
 		PropKit.StoneLantern(root, new Vector3(-2.6f, 0f, -51f), -5f);
 		PropKit.StoneLantern(root, new Vector3(2.6f, 0f, -51f), 6f);
 		PropKit.Bench(root, new Vector3(-5.4f, 0f, -45f), 60f);
+		PropKit.Bench(root, new Vector3(5.2f, 0f, -46f), -50f);
 	}
 
 	// ------------------------------------------------------------------- alley

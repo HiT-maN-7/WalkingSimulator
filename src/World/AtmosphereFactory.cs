@@ -13,10 +13,10 @@ public static class AtmosphereFactory
 		var shader = GD.Load<Shader>("res://shaders/sky_town.gdshader");
 		var mat = new ShaderMaterial { Shader = shader };
 		mat.SetShaderParameter("cloud_scale", 0.42f);
-		mat.SetShaderParameter("cloud_softness", 0.20f);
-		mat.SetShaderParameter("cloud_speed", 0.010f);
-		mat.SetShaderParameter("cirrus_amount", 0.38f);
-		mat.SetShaderParameter("cloud_rim_energy", 1.5f);
+		mat.SetShaderParameter("cloud_softness", 0.22f);
+		mat.SetShaderParameter("cloud_speed", 0.004f);
+		mat.SetShaderParameter("cirrus_amount", 0.28f);
+		mat.SetShaderParameter("cloud_rim_energy", 1.35f);
 		return mat;
 	}
 
@@ -28,9 +28,10 @@ public static class AtmosphereFactory
 			Sky = new Sky
 			{
 				SkyMaterial = skyMaterial,
-				// The sky feeds ambient light; incremental keeps the fbm cost off the frame.
-				ProcessMode = Sky.ProcessModeEnum.Incremental,
-				RadianceSize = Sky.RadianceSizeEnum.Size128
+				// Quality keeps radiance stable so the sky/fog grade does not
+				// flicker or drift as Incremental refreshes lobes over time.
+				ProcessMode = Sky.ProcessModeEnum.Quality,
+				RadianceSize = Sky.RadianceSizeEnum.Size256
 			},
 
 			AmbientLightSource = Godot.Environment.AmbientSource.Sky,
@@ -97,10 +98,10 @@ public static class AtmosphereFactory
 			SsilNormalRejection = 1.0f,
 
 			SsrEnabled = true,
-			SsrMaxSteps = 40,
-			SsrFadeIn = 0.4f,
-			SsrFadeOut = 3.0f,
-			SsrDepthTolerance = 0.25f
+			SsrMaxSteps = 28,
+			SsrFadeIn = 0.35f,
+			SsrFadeOut = 2.5f,
+			SsrDepthTolerance = 0.2f
 		};
 
 		// Wide, soft bloom lobes. Level index is 0-6.

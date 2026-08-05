@@ -70,9 +70,9 @@ void fragment() {
 	vec3 water = mix(shallow_color, deep_color, water_depth);
 	vec3 col = mix(behind * mix(vec3(1.0), water * 2.2, 0.65), water, clamp(water_depth * 0.85 + 0.15, 0.0, 1.0));
 
-	// Fresnel sky pickup.
-	float fres = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 4.0);
-	col = mix(col, sky_color, clamp(fres * 0.85, 0.0, 0.8));
+	// Fresnel sky pickup + enough gloss for Godot SSR to catch the horizon.
+	float fres = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 3.2);
+	col = mix(col, sky_color, clamp(fres * 0.95, 0.0, 0.88));
 
 	// Foam where the water meets the channel walls / obstacles.
 	float shore = 1.0 - smoothstep(0.0, 0.22, bed_dist - surf_dist);
@@ -95,8 +95,8 @@ void fragment() {
 	}
 
 	ALBEDO = col;
-	ROUGHNESS = 0.06;
-	METALLIC = 0.0;
-	SPECULAR = 0.9;
-	EMISSION = sky_color * fres * 0.06;
+	ROUGHNESS = 0.045;
+	METALLIC = 0.15;
+	SPECULAR = 1.0;
+	EMISSION = sky_color * fres * 0.08;
 }

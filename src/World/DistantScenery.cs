@@ -19,8 +19,83 @@ public static class DistantScenery
 		var root = new Node3D { Name = "DistantScenery" };
 
 		root.AddChild(BuildValleyFloor(rng));
-		root.AddChild(BuildRidgeBelt(rng));
+		root.AddChild(BuildWestWater(rng));
+		// Soft far townscape only — ridge "slop" mountains removed per look-dev.
 		root.AddChild(BuildFarTown(rng));
+		return root;
+	}
+
+	/// <summary>
+	/// Low-poly bay west of the canal guardrail. Fills the dark void and picks
+	/// up sky colour / SSR so the horizon reads as water instead of empty space.
+	/// </summary>
+	private static Node3D BuildWestWater(Rng rng)
+	{
+		var root = new Node3D { Name = "WestWater" };
+		var k = new MeshKit();
+
+		// Broad plane from just past the canal out toward the near ridges.
+		const float x0 = -9.8f;
+		const float x1 = -280f;
+		const float z0 = -120f;
+		const float z1 = 95f;
+		const int nx = 18;
+		const int nz = 14;
+		const float y = -0.55f;
+
+		for (var i = 0; i < nx; i++)
+		{
+			for (var j = 0; j < nz; j++)
+			{
+				var xa = Mathf.Lerp(x0, x1, i / (float)nx);
+				var xb = Mathf.Lerp(x0, x1, (i + 1) / (float)nx);
+				var za = Mathf.Lerp(z0, z1, j / (float)nz);
+				var zb = Mathf.Lerp(z0, z1, (j + 1) / (float)nz);
+				// Soft shoreline undulation so the edge is not a ruler line.
+				var ya = y + Mathf.Sin(za * 0.07f + i) * 0.04f;
+				var yb = y + Mathf.Sin(zb * 0.07f + i) * 0.04f;
+				k.Quad(
+					new Vector3(xa, ya, za), new Vector3(xb, ya, za),
+					new Vector3(xb, yb, zb), new Vector3(xa, yb, zb));
+			}
+		}
+
+		var mat = MaterialLibrary.CanalWater();
+		mat.SetShaderParameter("flow_dir", new Vector3(0.15f, 0f, 1f));
+		mat.SetShaderParameter("flow_speed", 0.08f);
+		mat.SetShaderParameter("ripple_scale", 4.5f);
+		mat.SetShaderParameter("ripple_strength", 0.14f);
+		mat.SetShaderParameter("refraction", 0.018f);
+		mat.SetShaderParameter("petal_amount", 0.12f);
+		mat.SetShaderParameter("foam_amount", 0.18f);
+		mat.SetShaderParameter("depth_fade", 0.35f);
+
+		root.AddChild(new MeshInstance3D
+		{
+			Name = "Bay",
+			Mesh = k.Build(),
+			MaterialOverride = mat,
+			CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+			GIMode = GeometryInstance3D.GIModeEnum.Disabled
+		});
+
+		// Soft near-bank land strip so the water does not hard-cut under the rail.
+		var bank = new MeshKit();
+		bank.Quad(
+			new Vector3(-8.8f, -0.02f, z0), new Vector3(-12.5f, -0.45f, z0),
+			new Vector3(-12.5f, -0.45f, z1), new Vector3(-8.8f, -0.02f, z1));
+		bank.Quad(
+			new Vector3(-12.5f, -0.45f, z0), new Vector3(-18f, -0.55f, z0),
+			new Vector3(-18f, -0.55f, z1), new Vector3(-12.5f, -0.45f, z1));
+		root.AddChild(new MeshInstance3D
+		{
+			Name = "Bank",
+			Mesh = bank.Build(),
+			MaterialOverride = MaterialLibrary.Solid(new Color(0.28f, 0.30f, 0.24f), 0.92f),
+			CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+			GIMode = GeometryInstance3D.GIModeEnum.Disabled
+		});
+
 		return root;
 	}
 
@@ -54,8 +129,9 @@ public static class DistantScenery
 				var x1 = x0 + step;
 				var z1 = z0 + step;
 
-				// Leave a hole where the town's own ground lives.
-				if (Mathf.Abs(x0) < 130f && Mathf.Abs(z0) < 130f)
+				// Leave a hole where the town's own ground lives — but keep the
+				// west bay open so water/ridges can sit past the canal rail.
+				if (Mathf.Abs(x0) < 130f && Mathf.Abs(z0) < 130f && x0 > -12f)
 				{
 					continue;
 				}
@@ -148,20 +224,19 @@ public static class DistantScenery
 		var root = new Node3D { Name = "FarTown" };
 		var k = new MeshKit();
 
-		// Rings of low blocks in the middle distance, denser toward the station side.
-		for (var i = 0; i < 150; i++)
+		// Rings of low blocks — denser, so the horizon never reads as empty.
+		for (var i = 0; i < 220; i++)
 		{
 			var a = rng.Range(0f, Mathf.Tau);
-			var d = rng.Range(150f, 245f);
+			var d = rng.Range(160f, 320f);
 			var pos = new Vector3(Mathf.Cos(a) * d, 0f, Mathf.Sin(a) * d);
-			var w = rng.Range(8f, 26f);
-			var dp = rng.Range(8f, 22f);
-			var h = rng.Range(5f, 17f);
-			// Occasional tower.
-			if (rng.Chance(0.08f))
+			var w = rng.Range(8f, 28f);
+			var dp = rng.Range(8f, 24f);
+			var h = rng.Range(5f, 20f);
+			if (rng.Chance(0.10f))
 			{
-				h = rng.Range(20f, 38f);
-				w = rng.Range(9f, 15f);
+				h = rng.Range(22f, 42f);
+				w = rng.Range(9f, 16f);
 				dp = w * rng.Range(0.8f, 1.2f);
 			}
 
@@ -169,8 +244,7 @@ public static class DistantScenery
 			k.SetColor(new Color(1f, 1f, 1f));
 			k.BoxTransformed(xf, new Vector3(w, h, dp), new Vector2(0.1f, 0.1f), BoxFace.Bottom);
 
-			// Flat-roof parapet + a rooftop box or two.
-			if (rng.Chance(0.5f))
+			if (rng.Chance(0.45f))
 			{
 				var top = pos + new Vector3(0f, h, 0f);
 				k.BoxTransformed(new Transform3D(xf.Basis, top + new Vector3(0f, 1.1f, 0f)),
@@ -178,7 +252,7 @@ public static class DistantScenery
 			}
 		}
 
-		var mat = MaterialLibrary.Solid(new Color(0.32f, 0.33f, 0.36f), 0.9f);
+		var mat = MaterialLibrary.Solid(new Color(0.36f, 0.37f, 0.40f), 0.88f);
 		root.AddChild(new MeshInstance3D
 		{
 			Name = "Blocks",

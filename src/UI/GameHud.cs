@@ -220,8 +220,8 @@ public partial class GameHud : Control
 		panel.SetAnchorsAndOffsetsPreset(LayoutPreset.CenterRight, LayoutPresetMode.KeepSize);
 		panel.OffsetLeft = -360f;
 		panel.OffsetRight = -34f;
-		panel.OffsetTop = -110f;
-		panel.OffsetBottom = 110f;
+		panel.OffsetTop = -130f;
+		panel.OffsetBottom = 130f;
 		panel.AddThemeStyleboxOverride("panel", Card());
 
 		var margin = new MarginContainer();
@@ -237,10 +237,11 @@ public partial class GameHud : Control
 		box.AddChild(MakeLabel("Controls", 19, Ink));
 		foreach (var line in new[]
 		{
-			"WASD — walk        Shift — stroll",
-			"Mouse — look       E — interact",
-			"F — photo mode     J — journal",
-			"[ ] — time of day  P — pause time",
+			"WASD — walk        Shift — sprint",
+			"Space — jump       E — interact",
+			"Mouse — look       F — photo mode",
+			"J — journal        1-5 — time presets",
+			"[ ] — nudge time   P — pause time",
 			"H — this card      Esc — free cursor"
 		})
 		{

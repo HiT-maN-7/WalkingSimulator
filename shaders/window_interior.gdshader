@@ -72,14 +72,29 @@ void fragment() {
 	vec3 interior;
 	float depth_fade;
 	if (t == tz) {
-		// Back wall: a shelf band and a poster give it scale.
+		// Back wall: shelves + product rows so a shopfront reads as a real shop.
 		vec2 buv = hit.xy;
-		float shelf = smoothstep(0.30, 0.33, buv.y) * smoothstep(0.46, 0.43, buv.y);
+		float shelf = 0.0;
+		shelf = max(shelf, smoothstep(0.18, 0.21, buv.y) * smoothstep(0.30, 0.27, buv.y));
+		shelf = max(shelf, smoothstep(0.40, 0.43, buv.y) * smoothstep(0.52, 0.49, buv.y));
+		shelf = max(shelf, smoothstep(0.62, 0.65, buv.y) * smoothstep(0.74, 0.71, buv.y));
+		float goods = 0.0;
+		float gx = fract(buv.x * 7.0 + seed * 3.0);
+		float gy = fract(buv.y * 5.0 + seed);
+		goods = step(0.35, gx) * step(gx, 0.78) * step(0.15, gy) * step(gy, 0.85);
+		goods *= shelf > 0.01 ? 0.0 : (smoothstep(0.20, 0.28, buv.y) * smoothstep(0.78, 0.70, buv.y));
 		float poster = smoothstep(0.55, 0.58, buv.y) * smoothstep(0.86, 0.83, buv.y)
-			* smoothstep(0.18, 0.21, buv.x) * smoothstep(0.62, 0.59, buv.x);
+			* smoothstep(0.12, 0.16, buv.x) * smoothstep(0.38, 0.34, buv.x);
 		interior = back_color * mix(0.85, 1.15, vnoise(buv * 9.0 + seed * 31.0));
-		interior = mix(interior, vec3(0.55, 0.42, 0.32), shelf * 0.8);
+		interior = mix(interior, vec3(0.48, 0.36, 0.26), shelf * 0.85);
+		// Bright product cans / boxes on the shelves.
+		vec3 product = mix(vec3(0.85, 0.35, 0.28), vec3(0.30, 0.55, 0.70), hash11(floor(buv.x * 7.0) + seed * 11.0));
+		product = mix(product, vec3(0.92, 0.88, 0.55), hash11(floor(buv.x * 7.0 + 3.0) + seed));
+		interior = mix(interior, product, goods * 0.9);
 		interior = mix(interior, vec3(0.72, 0.34, 0.30) * (0.6 + hash11(seed * 7.0)), poster * 0.8);
+		// Counter strip near the glass.
+		float counter = smoothstep(0.08, 0.12, buv.y) * smoothstep(0.22, 0.18, buv.y);
+		interior = mix(interior, vec3(0.55, 0.42, 0.32), counter * 0.75);
 		depth_fade = 1.0;
 	} else if (t == ty) {
 		bool is_floor = rd.y < 0.0;

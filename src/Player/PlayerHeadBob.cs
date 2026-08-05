@@ -41,7 +41,7 @@ public partial class PlayerHeadBob : Node
 			return;
 		}
 
-		var walkSpeed = 1.35f;
+		var walkSpeed = Mathf.Max(_motor.Settings?.WalkSpeed ?? 0.85f, 0.1f);
 		var speedNorm = Mathf.Clamp(_motor.Speed / walkSpeed, 0f, 1.2f);
 		var moving = _motor.IsGrounded && speedNorm > 0.05f;
 		var fadeRate = moving ? (1f / Mathf.Max(0.01f, s.FadeInTime)) : (1f / Mathf.Max(0.01f, s.FadeOutTime));

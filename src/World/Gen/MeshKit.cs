@@ -417,10 +417,11 @@ public sealed class MeshKit
 				return;
 			}
 
-			Quad(origin + right * ax + up * ay,
-				origin + right * bx + up * ay,
-				origin + right * bx + up * by,
-				origin + right * ax + up * by);
+			// Winding faces −right×up so street fronts (right=X, up=Y) face −Z.
+			Quad(origin + right * bx + up * ay,
+				origin + right * ax + up * ay,
+				origin + right * ax + up * by,
+				origin + right * bx + up * by);
 		}
 
 		Strip(x0, x1, y0, y3);

@@ -103,10 +103,37 @@ public partial class GameDirector : Node
 				TimeOfDay.Instance?.Nudge(0.25f);
 				break;
 
+			case Key.Key1:
+				JumpTime(6.35f, "Morning");
+				break;
+			case Key.Key2:
+				JumpTime(13.0f, "Noon");
+				break;
+			case Key.Key3:
+				JumpTime(16.7f, "Afternoon");
+				break;
+			case Key.Key4:
+				JumpTime(18.15f, "Evening");
+				break;
+			case Key.Key5:
+				JumpTime(22.5f, "Night");
+				break;
+
 			default:
 				return;
 		}
 
 		GetViewport().SetInputAsHandled();
+	}
+
+	private void JumpTime(float hour, string label)
+	{
+		if (TimeOfDay.Instance == null)
+		{
+			return;
+		}
+
+		TimeOfDay.Instance.SetHour(hour);
+		_hud.Toast($"Time → {label}");
 	}
 }
