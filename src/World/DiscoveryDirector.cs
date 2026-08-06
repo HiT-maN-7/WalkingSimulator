@@ -80,6 +80,38 @@ public partial class DiscoveryDirector : Node3D
 			"The brightest thing for a hundred metres. You can hear the door chime from the far kerb.",
 			new Vector3(11f, 0f, 5f), 8f);
 
+		Add("arcade", "The arcade", "Market arcade",
+			"A roof of yellowed panels over twenty metres of shopfront. Rain never reaches the ground here and neither does much daylight.",
+			new Vector3(21f, 0f, 25.5f), 11f);
+
+		Add("arcade_end", "East end of the arcade", "Market arcade",
+			"The lane opens back into daylight, and the sound of the street comes back with it.",
+			new Vector3(30.5f, 0f, 25.5f), 6f);
+
+		Add("east_junction", "East junction", "East junction",
+			"Wider roads, taller blocks, a second traffic mirror. This is where the town starts behaving like a town.",
+			new Vector3(34f, 0f, 0f), 10f);
+
+		Add("east_lanes", "Back lanes", "East lanes",
+			"No pavement, no lines, potted plants three deep against the walls. Cars come through at walking pace or not at all.",
+			new Vector3(48f, 0f, 14f), 12f);
+
+		Add("pocket_park", "Bamboo corner", "East lanes",
+			"A bench, a stone lantern nobody lights, and enough bamboo that the wind sounds different standing here.",
+			new Vector3(50f, 0f, 34f), 10f);
+
+		Add("park", "The park", "West park",
+			"Grass, a shelter, and the pond. On a clear evening the water takes the whole sky.",
+			new Vector3(-34f, 0f, 16f), 14f);
+
+		Add("pond", "The pond", "West park",
+			"Carp under the surface and petals crowded into the lee corner. Rocks set by somebody who cared about it.",
+			new Vector3(-35f, 0f, 17f), 8f);
+
+		Add("shore", "The shoreline", "West park",
+			"Past the last of the cedars the ground gives out and the water starts. You can see weather coming from here.",
+			new Vector3(-47f, 0f, 20f), 10f);
+
 		Add("alley", "Back alley", "Behind the shops",
 			"Crates, an aircon condenser dripping onto the tarmac, and a drinks machine humming to nobody.",
 			new Vector3(-14.8f, 0f, 27f), 9f);
@@ -93,16 +125,32 @@ public partial class DiscoveryDirector : Node3D
 			new Vector3(-6.6f, 0f, -26f), 7f);
 
 		Add("torii", "The first torii", "Shrine approach",
-			"Vermilion, repainted often enough that the grain has vanished under it.",
-			new Vector3(0f, 0f, -48f), 7f);
+			"Vermilion, repainted often enough that the grain has vanished under it. The rope above the tie beam is replaced every new year.",
+			new Vector3(0f, 0f, -41.5f), 8f);
 
-		Add("shrine", "Haiden", "Shrine approach",
+		Add("sando", "The approach", "Shrine approach",
+			"Gravel underfoot and a lantern every three paces. The walk is the point; the hall is only at the end of it.",
+			new Vector3(0f, 0f, -50f), 8f);
+
+		Add("komainu", "The guardians", "Shrine approach",
+			"One mouth open, one shut. Between them they cover everything from the first sound to the last.",
+			new Vector3(0f, 0f, -58.6f), 6f);
+
+		Add("shrine", "Haiden", "Shrine precinct",
 			"Two bows, two claps, one bow. The offering box is worn pale where a thousand hands have rested.",
-			new Vector3(0f, 0f, -62f), 10f);
+			new Vector3(0f, 0f, -65.6f), 10f);
 
-		Add("grove", "The grove", "Shrine approach",
-			"Behind the hall the cherries grow close and old, and the town noise finally stops.",
-			new Vector3(0f, 0f, -70f), 12f);
+		Add("honden", "Behind the hall", "Shrine precinct",
+			"The sanctuary itself: raised on posts, fenced off, crossed finials against the sky. Nobody goes in.",
+			new Vector3(0f, 0f, -72.4f), 8f);
+
+		Add("grove", "The cedars", "Shrine precinct",
+			"Behind the hall the sugi grow close and old, and the town noise finally stops.",
+			new Vector3(0f, 0f, -80f), 13f);
+
+		Add("shinboku", "The old camphor", "Shrine precinct",
+			"Roped and older than everything around it. The shrine was probably built to be near this tree, not the other way round.",
+			new Vector3(-11.5f, 0f, -60f), 7f);
 	}
 
 	public override void _Process(double delta)

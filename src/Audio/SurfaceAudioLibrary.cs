@@ -10,6 +10,7 @@ public partial class SurfaceAudioLibrary : Resource
 	[Export] public Godot.Collections.Array<AudioStream> Leaves { get; set; } = [];
 	[Export] public Godot.Collections.Array<AudioStream> Concrete { get; set; } = [];
 	[Export] public Godot.Collections.Array<AudioStream> Dirt { get; set; } = [];
+	[Export] public Godot.Collections.Array<AudioStream> Gravel { get; set; } = [];
 	[Export] public Godot.Collections.Array<AudioStream> Default { get; set; } = [];
 	[Export] public Godot.Collections.Array<AudioStream> LeafOverlay { get; set; } = [];
 
@@ -20,6 +21,7 @@ public partial class SurfaceAudioLibrary : Resource
 		SurfaceType.Leaves => Leaves,
 		SurfaceType.Concrete => Concrete,
 		SurfaceType.Dirt => Dirt,
+		SurfaceType.Gravel => Gravel,
 		_ => Default
 	};
 

@@ -479,7 +479,8 @@ public static class StreetKit
 	}
 
 	/// <summary>Static collision from a list of boxes — used for building shells.</summary>
-	public static void AddBoxColliders(Node3D parent, IEnumerable<(Vector3 center, Vector3 size)> boxes, string name = "Collision")
+	public static void AddBoxColliders(Node3D parent, IEnumerable<(Vector3 center, Vector3 size)> boxes,
+		string name = "Collision", SurfaceType surface = SurfaceType.Concrete)
 	{
 		var body = new StaticBody3D
 		{
@@ -487,7 +488,7 @@ public static class StreetKit
 			CollisionLayer = 1,
 			CollisionMask = 0
 		};
-		body.SetMeta("surface_type", (int)SurfaceType.Concrete);
+		body.SetMeta("surface_type", (int)surface);
 		var i = 0;
 		foreach (var (center, size) in boxes)
 		{

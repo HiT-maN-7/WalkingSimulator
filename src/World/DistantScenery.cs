@@ -34,11 +34,11 @@ public static class DistantScenery
 		var root = new Node3D { Name = "WestWater" };
 		var k = new MeshKit();
 
-		// Broad plane from just past the canal out toward the near ridges.
-		const float x0 = -9.8f;
-		const float x1 = -280f;
-		const float z0 = -120f;
-		const float z1 = 95f;
+		// Broad plane starting past the west park, out toward the near ridges.
+		const float x0 = -58f;
+		const float x1 = -320f;
+		const float z0 = -150f;
+		const float z1 = 120f;
 		const int nx = 18;
 		const int nz = 14;
 		const float y = -0.55f;
@@ -82,11 +82,11 @@ public static class DistantScenery
 		// Soft near-bank land strip so the water does not hard-cut under the rail.
 		var bank = new MeshKit();
 		bank.Quad(
-			new Vector3(-8.8f, -0.02f, z0), new Vector3(-12.5f, -0.45f, z0),
-			new Vector3(-12.5f, -0.45f, z1), new Vector3(-8.8f, -0.02f, z1));
+			new Vector3(-52f, -0.02f, z0), new Vector3(-55.5f, -0.45f, z0),
+			new Vector3(-55.5f, -0.45f, z1), new Vector3(-52f, -0.02f, z1));
 		bank.Quad(
-			new Vector3(-12.5f, -0.45f, z0), new Vector3(-18f, -0.55f, z0),
-			new Vector3(-18f, -0.55f, z1), new Vector3(-12.5f, -0.45f, z1));
+			new Vector3(-55.5f, -0.45f, z0), new Vector3(-62f, -0.55f, z0),
+			new Vector3(-62f, -0.55f, z1), new Vector3(-55.5f, -0.45f, z1));
 		root.AddChild(new MeshInstance3D
 		{
 			Name = "Bank",
@@ -129,9 +129,11 @@ public static class DistantScenery
 				var x1 = x0 + step;
 				var z1 = z0 + step;
 
-				// Leave a hole where the town's own ground lives — but keep the
-				// west bay open so water/ridges can sit past the canal rail.
-				if (Mathf.Abs(x0) < 130f && Mathf.Abs(z0) < 130f && x0 > -12f)
+				// Leave a hole only where the town's own apron definitely covers the
+				// ground. Testing the far corner as well as the near one matters:
+				// at this grid step a near-corner test punched holes past the apron
+				// edge that showed straight through to the haze.
+				if (x0 > -64f && x0 + step < 68f && z0 > -109f && z0 + step < 97f)
 				{
 					continue;
 				}
@@ -225,10 +227,11 @@ public static class DistantScenery
 		var k = new MeshKit();
 
 		// Rings of low blocks — denser, so the horizon never reads as empty.
-		for (var i = 0; i < 220; i++)
+		for (var i = 0; i < 280; i++)
 		{
 			var a = rng.Range(0f, Mathf.Tau);
-			var d = rng.Range(160f, 320f);
+			// Pushed out to clear the enlarged town footprint.
+			var d = rng.Range(200f, 380f);
 			var pos = new Vector3(Mathf.Cos(a) * d, 0f, Mathf.Sin(a) * d);
 			var w = rng.Range(8f, 28f);
 			var dp = rng.Range(8f, 24f);

@@ -9,5 +9,6 @@ public enum SurfaceType
 	Wood = 2,
 	Leaves = 3,
 	Concrete = 4,
-	Dirt = 5
+	Dirt = 5,
+	Gravel = 6
 }

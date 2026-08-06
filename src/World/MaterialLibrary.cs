@@ -92,6 +92,65 @@ public static class MaterialLibrary
 		return m;
 	}
 
+	/// <summary>Raked shrine gravel (玉砂利): pale, loose, faintly mossy at the edges.</summary>
+	public static ShaderMaterial Gravel()
+	{
+		var m = new ShaderMaterial { Shader = Load(ref _concrete, "res://shaders/ground_concrete.gdshader") };
+		m.SetShaderParameter("pattern_mode", 0);
+		// Small slabs with a hairline seam: at eye height this reads as loose
+		// stones, where a heavy seam read as perforated metal.
+		m.SetShaderParameter("slab_size", new Vector2(0.085f, 0.075f));
+		m.SetShaderParameter("seam_width", 0.006f);
+		m.SetShaderParameter("albedo_color", new Color(0.60f, 0.58f, 0.53f));
+		m.SetShaderParameter("slab_variation", new Color(0.68f, 0.66f, 0.60f));
+		m.SetShaderParameter("seam_color", new Color(0.50f, 0.48f, 0.44f));
+		m.SetShaderParameter("moss_amount", 0.18f);
+		m.SetShaderParameter("stain_amount", 0.14f);
+		m.SetShaderParameter("bump_strength", 1.5f);
+		return m;
+	}
+
+	/// <summary>Cut granite: shrine steps, lantern bodies, komainu pedestals.</summary>
+	public static ShaderMaterial Stone(float seed = 0f, float groundY = 0f)
+	{
+		var m = Facade(Wall.Concrete, new Color(0.50f, 0.49f, 0.46f), new Color(0.41f, 0.42f, 0.38f), seed, groundY);
+		m.SetShaderParameter("pattern_size", new Vector2(0.55f, 0.32f));
+		m.SetShaderParameter("grime_amount", 0.55f);
+		m.SetShaderParameter("roughness_base", 0.86f);
+		return m;
+	}
+
+	/// <summary>朱 — the lacquered vermilion of shrine timber. Slightly glossy.</summary>
+	public static ShaderMaterial Vermilion(float seed = 0f, float groundY = 0f)
+	{
+		var m = Facade(Wall.PaintedPanel, new Color(0.66f, 0.17f, 0.11f), new Color(0.48f, 0.11f, 0.08f), seed, groundY);
+		m.SetShaderParameter("grime_amount", 0.22f);
+		m.SetShaderParameter("streak_amount", 0.25f);
+		m.SetShaderParameter("roughness_base", 0.44f);
+		return m;
+	}
+
+	/// <summary>Weathered copper sheet — honden roofs and finials.</summary>
+	public static StandardMaterial3D CopperPatina()
+	{
+		return new StandardMaterial3D
+		{
+			AlbedoColor = new Color(0.30f, 0.46f, 0.40f),
+			Roughness = 0.62f,
+			Metallic = 0.45f,
+			MetallicSpecular = 0.5f
+		};
+	}
+
+	/// <summary>Unpainted, weathered shrine timber — hinoki gone silver-grey.</summary>
+	public static ShaderMaterial AgedTimber(float seed = 0f, float groundY = 0f)
+	{
+		var m = Facade(Wall.WoodSiding, new Color(0.42f, 0.36f, 0.30f), new Color(0.26f, 0.21f, 0.17f), seed, groundY);
+		m.SetShaderParameter("pattern_size", new Vector2(0.22f, 0.22f));
+		m.SetShaderParameter("grime_amount", 0.6f);
+		return m;
+	}
+
 	// -------------------------------------------------------------------- trees
 
 	public static ShaderMaterial Bark(float baseY = 0f)

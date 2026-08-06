@@ -314,6 +314,358 @@ public sealed class MeshKit
 		}
 	}
 
+	/// <summary>UV-sphere. Used for heads, hands, joints, fruit, lantern bodies.</summary>
+	public void Sphere(Vector3 center, float radius, int segments = 14, int rings = 9)
+	{
+		Ellipsoid(center, Vector3.One * radius, segments, rings);
+	}
+
+	/// <summary>
+	/// Ellipsoid with an optional orientation basis. Normals are computed from the
+	/// implicit surface so squashed spheres still shade correctly.
+	/// </summary>
+	public void Ellipsoid(Vector3 center, Vector3 radii, int segments = 14, int rings = 9, Basis? orientation = null)
+	{
+		if (radii.X < 1e-5f || radii.Y < 1e-5f || radii.Z < 1e-5f)
+		{
+			return;
+		}
+
+		var b = orientation ?? Basis.Identity;
+		var circ = Mathf.Tau * Mathf.Max(radii.X, radii.Z);
+
+		Vector3 P(float u, float v)
+		{
+			var phi = v * Mathf.Pi;          // 0 = north pole
+			var theta = u * Mathf.Tau;
+			var sp = Mathf.Sin(phi);
+			return new Vector3(sp * Mathf.Cos(theta) * radii.X, Mathf.Cos(phi) * radii.Y, sp * Mathf.Sin(theta) * radii.Z);
+		}
+
+		Vector3 N(Vector3 local)
+		{
+			var n = new Vector3(local.X / (radii.X * radii.X), local.Y / (radii.Y * radii.Y), local.Z / (radii.Z * radii.Z));
+			return n.LengthSquared() < 1e-10f ? Vector3.Up : (b * n).Normalized();
+		}
+
+		for (var j = 0; j < rings; j++)
+		{
+			var v0 = j / (float)rings;
+			var v1 = (j + 1) / (float)rings;
+			for (var i = 0; i < segments; i++)
+			{
+				var u0 = i / (float)segments;
+				var u1 = (i + 1) / (float)segments;
+
+				var l00 = P(u0, v0);
+				var l10 = P(u1, v0);
+				var l11 = P(u1, v1);
+				var l01 = P(u0, v1);
+
+				var p00 = center + b * l00;
+				var p10 = center + b * l10;
+				var p11 = center + b * l11;
+				var p01 = center + b * l01;
+
+				var t00 = new Vector2(u0 * circ, v0 * radii.Y * Mathf.Pi);
+				var t10 = new Vector2(u1 * circ, v0 * radii.Y * Mathf.Pi);
+				var t11 = new Vector2(u1 * circ, v1 * radii.Y * Mathf.Pi);
+				var t01 = new Vector2(u0 * circ, v1 * radii.Y * Mathf.Pi);
+
+				if (j > 0)
+				{
+					Vertex(p00, N(l00), t00);
+					Vertex(p01, N(l01), t01);
+					Vertex(p11, N(l11), t11);
+				}
+
+				if (j < rings - 1)
+				{
+					Vertex(p00, N(l00), t00);
+					Vertex(p11, N(l11), t11);
+					Vertex(p10, N(l10), t10);
+				}
+			}
+		}
+	}
+
+	/// <summary>
+	/// Tapered limb: a cone frustum with a ball at each end. Cheap, but it reads as
+	/// an arm or a leg rather than a stick because the joints are round.
+	/// </summary>
+	public void Limb(Vector3 from, Vector3 to, float radiusFrom, float radiusTo, int segments = 9, bool ballStart = true, bool ballEnd = true)
+	{
+		Cylinder(from, to, radiusFrom, radiusTo, segments, capStart: !ballStart, capEnd: !ballEnd);
+		if (ballStart)
+		{
+			Sphere(from, radiusFrom, segments, Mathf.Max(4, segments / 2));
+		}
+
+		if (ballEnd)
+		{
+			Sphere(to, radiusTo, segments, Mathf.Max(4, segments / 2));
+		}
+	}
+
+	/// <summary>
+	/// Sweep an ellipse of varying radii up a polyline. Torsos, hips, sleeves and
+	/// skirts are all this shape; a plain tube makes them read as pipes.
+	/// </summary>
+	public void LoftEllipse(IReadOnlyList<Vector3> points, IReadOnlyList<Vector2> radii, int segments = 12, bool capEnds = true)
+	{
+		if (points.Count < 2)
+		{
+			return;
+		}
+
+		Vector3 Ring(int i, float a)
+		{
+			var r = radii[Mathf.Min(i, radii.Count - 1)];
+			return points[i] + new Vector3(Mathf.Cos(a) * r.X, 0f, Mathf.Sin(a) * r.Y);
+		}
+
+		var vLen = 0f;
+		for (var i = 0; i < points.Count - 1; i++)
+		{
+			var segLen = points[i].DistanceTo(points[i + 1]);
+			var r0 = radii[Mathf.Min(i, radii.Count - 1)];
+			var circ = Mathf.Tau * Mathf.Max(r0.X, r0.Y);
+
+			for (var s = 0; s < segments; s++)
+			{
+				var a0 = s / (float)segments * Mathf.Tau;
+				var a1 = (s + 1) / (float)segments * Mathf.Tau;
+
+				var p00 = Ring(i, a0);
+				var p01 = Ring(i, a1);
+				var p10 = Ring(i + 1, a0);
+				var p11 = Ring(i + 1, a1);
+
+				var n0 = new Vector3(Mathf.Cos(a0), (points[i].Y - points[i + 1].Y) * 0.25f, Mathf.Sin(a0)).Normalized();
+				var n1 = new Vector3(Mathf.Cos(a1), (points[i].Y - points[i + 1].Y) * 0.25f, Mathf.Sin(a1)).Normalized();
+
+				var uv00 = new Vector2(a0 / Mathf.Tau * circ, vLen);
+				var uv01 = new Vector2(a1 / Mathf.Tau * circ, vLen);
+				var uv10 = new Vector2(a0 / Mathf.Tau * circ, vLen + segLen);
+				var uv11 = new Vector2(a1 / Mathf.Tau * circ, vLen + segLen);
+
+				Vertex(p00, n0, uv00);
+				Vertex(p01, n1, uv01);
+				Vertex(p11, n1, uv11);
+				Vertex(p00, n0, uv00);
+				Vertex(p11, n1, uv11);
+				Vertex(p10, n0, uv10);
+			}
+
+			vLen += segLen;
+		}
+
+		if (!capEnds)
+		{
+			return;
+		}
+
+		var last = points.Count - 1;
+		EllipseFan(points[0], radii[0], segments, Vector3.Down);
+		EllipseFan(points[last], radii[Mathf.Min(last, radii.Count - 1)], segments, Vector3.Up);
+	}
+
+	/// <summary>Flat elliptical cap, wound to face <paramref name="normal"/>.</summary>
+	private void EllipseFan(Vector3 center, Vector2 radius, int segments, Vector3 normal)
+	{
+		for (var s = 0; s < segments; s++)
+		{
+			var a0 = s / (float)segments * Mathf.Tau;
+			var a1 = (s + 1) / (float)segments * Mathf.Tau;
+			var p0 = center + new Vector3(Mathf.Cos(a0) * radius.X, 0f, Mathf.Sin(a0) * radius.Y);
+			var p1 = center + new Vector3(Mathf.Cos(a1) * radius.X, 0f, Mathf.Sin(a1) * radius.Y);
+			var uv0 = new Vector2(Mathf.Cos(a0) * radius.X, Mathf.Sin(a0) * radius.Y);
+			var uv1 = new Vector2(Mathf.Cos(a1) * radius.X, Mathf.Sin(a1) * radius.Y);
+			if (normal.Y > 0f)
+			{
+				Vertex(center, normal, Vector2.Zero);
+				Vertex(p0, normal, uv0);
+				Vertex(p1, normal, uv1);
+			}
+			else
+			{
+				Vertex(center, normal, Vector2.Zero);
+				Vertex(p1, normal, uv1);
+				Vertex(p0, normal, uv0);
+			}
+		}
+	}
+
+	/// <summary>
+	/// Japanese temple roof (反り): a gable whose slopes are concave and whose eaves
+	/// flare upward at the corners. This single shape is most of what separates a
+	/// shrine from a shed.
+	/// </summary>
+	public void SoriRoof(Vector3 center, Vector2 footprint, float rise, float overhang, float thickness,
+		float sori = 0.55f, float cornerLift = 0.34f, bool alongX = true, int steps = 7, int spans = 8)
+	{
+		var hRidge = (alongX ? footprint.X : footprint.Y) * 0.5f + overhang;
+		var hSlope = (alongX ? footprint.Y : footprint.X) * 0.5f + overhang;
+
+		// t: 0 at the ridge, 1 at the eave. Concave profile plus an upturned tip.
+		float Height(float t, float u)
+		{
+			var fall = Mathf.Pow(1f - t, 1f + sori * 1.6f);
+			var tip = Mathf.Pow(Mathf.Max(0f, t - 0.70f) / 0.30f, 2f) * rise * 0.16f * sori;
+			var corner = Mathf.Pow(Mathf.Abs(u), 3.2f) * cornerLift * t * t;
+			return rise * fall + tip + corner;
+		}
+
+		Vector3 At(float u, float t, float side, float drop)
+		{
+			var along = u * hRidge;
+			var across = side * t * hSlope;
+			var y = center.Y + Height(t, u) - drop;
+			return alongX
+				? new Vector3(center.X + along, y, center.Z + across)
+				: new Vector3(center.X + across, y, center.Z + along);
+		}
+
+		foreach (var side in new[] { -1f, 1f })
+		{
+			for (var i = 0; i < spans; i++)
+			{
+				var u0 = -1f + 2f * i / spans;
+				var u1 = -1f + 2f * (i + 1) / spans;
+				for (var j = 0; j < steps; j++)
+				{
+					var t0 = j / (float)steps;
+					var t1 = (j + 1) / (float)steps;
+
+					var a = At(u0, t0, side, 0f);
+					var b = At(u1, t0, side, 0f);
+					var c = At(u1, t1, side, 0f);
+					var d = At(u0, t1, side, 0f);
+
+					// Slope faces outward; flip winding on the far side.
+					if ((side > 0f) == alongX)
+					{
+						Quad(a, b, c, d, new Vector2(1f, 1f));
+					}
+					else
+					{
+						Quad(b, a, d, c, new Vector2(1f, 1f));
+					}
+
+					// Underside, so the roof has thickness when seen from the street.
+					var a2 = At(u0, t0, side, thickness);
+					var b2 = At(u1, t0, side, thickness);
+					var c2 = At(u1, t1, side, thickness);
+					var d2 = At(u0, t1, side, thickness);
+					if ((side > 0f) == alongX)
+					{
+						Quad(d2, c2, b2, a2, new Vector2(1f, 1f));
+					}
+					else
+					{
+						Quad(c2, d2, a2, b2, new Vector2(1f, 1f));
+					}
+				}
+
+				// Eave fascia strip.
+				var e0 = At(u0, 1f, side, 0f);
+				var e1 = At(u1, 1f, side, 0f);
+				var e0b = At(u0, 1f, side, thickness);
+				var e1b = At(u1, 1f, side, thickness);
+				if ((side > 0f) == alongX)
+				{
+					Quad(e0, e1, e1b, e0b, new Vector2(2f, 2f));
+				}
+				else
+				{
+					Quad(e1, e0, e0b, e1b, new Vector2(2f, 2f));
+				}
+			}
+		}
+
+		// Gable ends: close the triangle between the two slopes at each end.
+		foreach (var u in new[] { -1f, 1f })
+		{
+			for (var j = 0; j < steps; j++)
+			{
+				var t0 = j / (float)steps;
+				var t1 = (j + 1) / (float)steps;
+				var p0 = At(u, t0, -1f, 0f);
+				var p1 = At(u, t1, -1f, 0f);
+				var q0 = At(u, t0, 1f, 0f);
+				var q1 = At(u, t1, 1f, 0f);
+				var p0b = At(u, t0, -1f, thickness);
+				var p1b = At(u, t1, -1f, thickness);
+				var q0b = At(u, t0, 1f, thickness);
+				var q1b = At(u, t1, 1f, thickness);
+
+				if (u > 0f)
+				{
+					Quad(p0, p1, p1b, p0b, new Vector2(2f, 2f));
+					Quad(q1, q0, q0b, q1b, new Vector2(2f, 2f));
+				}
+				else
+				{
+					Quad(p1, p0, p0b, p1b, new Vector2(2f, 2f));
+					Quad(q0, q1, q1b, q0b, new Vector2(2f, 2f));
+				}
+			}
+		}
+	}
+
+	/// <summary>
+	/// Low pent roof skirting a building (庇). Four curved slopes falling away from a
+	/// flat top ring — the lower tier of an irimoya silhouette.
+	/// </summary>
+	public void SkirtRoof(Vector3 center, Vector2 footprint, float projection, float fall, float thickness,
+		float lift = 0.22f, int steps = 5, int spans = 6)
+	{
+		var hx = footprint.X * 0.5f;
+		var hz = footprint.Y * 0.5f;
+
+		// Each side is a strip sloping outward and down, with the tip curling up.
+		void Side(Vector3 outward)
+		{
+			var alongDir = new Vector3(outward.Z, 0f, -outward.X);
+			var halfAlong = Mathf.Abs(outward.X) > 0.5f ? hz : hx;
+			var start = Mathf.Abs(outward.X) > 0.5f ? hx : hz;
+
+			for (var i = 0; i < spans; i++)
+			{
+				var u0 = -1f + 2f * i / spans;
+				var u1 = -1f + 2f * (i + 1) / spans;
+				for (var j = 0; j < steps; j++)
+				{
+					var t0 = j / (float)steps;
+					var t1 = (j + 1) / (float)steps;
+
+					Vector3 P(float u, float t, float drop)
+					{
+						var y = center.Y - fall * Mathf.Pow(t, 1.55f)
+							+ Mathf.Pow(Mathf.Max(0f, t - 0.65f) / 0.35f, 2f) * fall * 0.30f
+							+ Mathf.Pow(Mathf.Abs(u), 3f) * lift * t * t - drop;
+						return center + outward * (start + projection * t) + alongDir * (u * (halfAlong + projection * t * 0.9f))
+							+ new Vector3(0f, y - center.Y, 0f);
+					}
+
+					Quad(P(u0, t0, 0f), P(u1, t0, 0f), P(u1, t1, 0f), P(u0, t1, 0f), new Vector2(1f, 1f));
+					Quad(P(u0, t1, thickness), P(u1, t1, thickness), P(u1, t0, thickness), P(u0, t0, thickness), new Vector2(1f, 1f));
+				}
+
+				Vector3 E(float u, float drop) => center + outward * (start + projection)
+					+ alongDir * (u * (halfAlong + projection * 0.9f))
+					+ new Vector3(0f, -fall + fall * 0.30f + Mathf.Pow(Mathf.Abs(u), 3f) * lift - drop, 0f);
+
+				Quad(E(u0, 0f), E(u1, 0f), E(u1, thickness), E(u0, thickness), new Vector2(2f, 2f));
+			}
+		}
+
+		Side(Vector3.Forward);
+		Side(Vector3.Back);
+		Side(Vector3.Left);
+		Side(Vector3.Right);
+	}
+
 	/// <summary>A catenary between two points — overhead cables, festoon lights.</summary>
 	public void Catenary(Vector3 a, Vector3 b, float sag, float radius, int spans = 12, int segments = 5)
 	{

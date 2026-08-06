@@ -745,129 +745,130 @@ public static class BuildingKit
 		return root;
 	}
 
-	// ------------------------------------------------------------------- shrine
+	// ------------------------------------------------------------------ arcade
 
-	public static Node3D ShrineApproach(Node3D parent, Vector3 origin, ulong seed)
+	/// <summary>
+	/// 商店街 — the covered shopping arcade: steel arches over the lane, translucent
+	/// roof panels, and a run of banners and lanterns slung underneath. It is the
+	/// single strongest signal that a street is a shopping street.
+	/// </summary>
+	public static Node3D ArcadeRoof(Node3D parent, Vector3 center, float length, float width, float height,
+		float yawDegrees, ulong seed)
 	{
 		var rng = new Rng(seed);
-		var root = new Node3D { Name = "Shrine", Position = origin };
+		var root = new Node3D
+		{
+			Name = "Arcade",
+			Position = center,
+			RotationDegrees = new Vector3(0f, yawDegrees, 0f)
+		};
 		parent.AddChild(root);
 
-		PropKit.Torii(root, new Vector3(0f, 0f, 4f), 3.3f, 4.4f);
-		PropKit.Torii(root, new Vector3(0f, 0f, -3.5f), 2.7f, 3.7f);
+		var steel = new MeshKit();
+		var panel = new MeshKit();
+		var hw = width * 0.5f;
+		var hl = length * 0.5f;
+		var arches = Mathf.Max(3, Mathf.RoundToInt(length / 3.6f));
+		var rise = width * 0.22f;
 
-		// Stone steps rising toward the hall.
-		var stone = new MeshKit();
-		const int steps = 7;
-		for (var i = 0; i < steps; i++)
+		Vector3 Arc(float u, float z, float lift)
 		{
-			stone.Box(new Vector3(0f, 0.09f + i * 0.18f, -6.0f - i * 0.42f),
-				new Vector3(5.2f - i * 0.12f, 0.18f, 0.44f), new Vector2(1.5f, 1.5f));
+			// Shallow segmental arch across the lane.
+			var x = u * hw;
+			var y = height + (1f - u * u) * rise + lift;
+			return new Vector3(x, y, z);
 		}
 
-		var platformY = steps * 0.18f;
-		stone.Box(new Vector3(0f, platformY * 0.5f, -11.5f), new Vector3(9.5f, platformY, 6.5f), new Vector2(1.2f, 1.2f), BoxFace.Bottom);
-
-		AddMesh(root, stone, MaterialLibrary.Facade(MaterialLibrary.Wall.Concrete,
-			new Color(0.52f, 0.51f, 0.47f), new Color(0.44f, 0.45f, 0.40f), rng.Range(0f, 100f), origin.Y), "Steps");
-
-		// Haiden: closed timber hall with a lit interior so it never reads as a black void.
-		var hall = new MeshKit();
-		var interior = new MeshKit();
-		var timber = new MeshKit();
-		var roof = new MeshKit();
-		const float hallW = 6.0f;
-		const float hallD = 4.4f;
-		const float hallH = 3.0f;
-		var y0 = platformY;
-
-		// Outer shell — keep the front open via WallWithOpening (street-facing −Z).
-		hall.Quad(new Vector3(hallW * 0.5f, y0, -12.2f - hallD * 0.5f),
-			new Vector3(hallW * 0.5f, y0, -12.2f + hallD * 0.5f),
-			new Vector3(hallW * 0.5f, y0 + hallH, -12.2f + hallD * 0.5f),
-			new Vector3(hallW * 0.5f, y0 + hallH, -12.2f - hallD * 0.5f));
-		hall.Quad(new Vector3(-hallW * 0.5f, y0, -12.2f + hallD * 0.5f),
-			new Vector3(-hallW * 0.5f, y0, -12.2f - hallD * 0.5f),
-			new Vector3(-hallW * 0.5f, y0 + hallH, -12.2f - hallD * 0.5f),
-			new Vector3(-hallW * 0.5f, y0 + hallH, -12.2f + hallD * 0.5f));
-		hall.Quad(new Vector3(hallW * 0.5f, y0, -12.2f + hallD * 0.5f),
-			new Vector3(-hallW * 0.5f, y0, -12.2f + hallD * 0.5f),
-			new Vector3(-hallW * 0.5f, y0 + hallH, -12.2f + hallD * 0.5f),
-			new Vector3(hallW * 0.5f, y0 + hallH, -12.2f + hallD * 0.5f));
-		// Front facade with porch opening.
-		var frontKit = new MeshKit();
-		frontKit.WallWithOpening(new Vector3(-hallW * 0.5f, y0, -12.2f - hallD * 0.5f),
-			Vector3.Right, Vector3.Up, hallW, hallH, new Rect2(0.55f, 0.0f, hallW - 1.1f, hallH - 0.35f));
-		hall.Append(frontKit);
-
-		// Interior: floor, ceiling, back altar wall — opaque so the porch isn't a void.
-		interior.Quad(
-			new Vector3(-hallW * 0.48f, y0 + 0.02f, -12.2f - hallD * 0.48f),
-			new Vector3(hallW * 0.48f, y0 + 0.02f, -12.2f - hallD * 0.48f),
-			new Vector3(hallW * 0.48f, y0 + 0.02f, -12.2f + hallD * 0.48f),
-			new Vector3(-hallW * 0.48f, y0 + 0.02f, -12.2f + hallD * 0.48f));
-		interior.Quad(
-			new Vector3(-hallW * 0.48f, y0 + hallH - 0.04f, -12.2f + hallD * 0.48f),
-			new Vector3(hallW * 0.48f, y0 + hallH - 0.04f, -12.2f + hallD * 0.48f),
-			new Vector3(hallW * 0.48f, y0 + hallH - 0.04f, -12.2f - hallD * 0.48f),
-			new Vector3(-hallW * 0.48f, y0 + hallH - 0.04f, -12.2f - hallD * 0.48f));
-		// Back wall (faces −Z toward approach).
-		interior.Quad(
-			new Vector3(hallW * 0.46f, y0 + 0.02f, -12.2f + hallD * 0.46f),
-			new Vector3(-hallW * 0.46f, y0 + 0.02f, -12.2f + hallD * 0.46f),
-			new Vector3(-hallW * 0.46f, y0 + hallH - 0.05f, -12.2f + hallD * 0.46f),
-			new Vector3(hallW * 0.46f, y0 + hallH - 0.05f, -12.2f + hallD * 0.46f));
-		// Simple altar shelf.
-		timber.Box(new Vector3(0f, y0 + 0.85f, -12.2f + hallD * 0.35f),
-			new Vector3(2.4f, 0.12f, 0.55f), new Vector2(2f, 2f));
-		timber.Box(new Vector3(0f, y0 + 1.35f, -12.2f + hallD * 0.40f),
-			new Vector3(1.1f, 0.9f, 0.18f), new Vector2(2f, 2f));
-
-		// Open front with four posts.
-		for (var i = 0; i < 4; i++)
+		for (var a = 0; a <= arches; a++)
 		{
-			var x = Mathf.Lerp(-hallW * 0.5f + 0.25f, hallW * 0.5f - 0.25f, i / 3f);
-			timber.Cylinder(new Vector3(x, y0, -12.2f - hallD * 0.5f + 0.08f),
-				new Vector3(x, y0 + hallH, -12.2f - hallD * 0.5f + 0.08f), 0.13f, 0.12f, 9);
+			var z = Mathf.Lerp(-hl, hl, a / (float)arches);
+
+			// Columns down both kerbs.
+			foreach (var s in new[] { -1f, 1f })
+			{
+				steel.Cylinder(new Vector3(s * hw, 0f, z), new Vector3(s * hw, height, z), 0.10f, 0.085f, 10);
+				steel.Box(new Vector3(s * hw, 0.06f, z), new Vector3(0.34f, 0.12f, 0.34f), new Vector2(3f, 3f));
+			}
+
+			// The arch itself, as a chain of short tubes.
+			const int seg = 10;
+			for (var i = 0; i < seg; i++)
+			{
+				var u0 = -1f + 2f * i / seg;
+				var u1 = -1f + 2f * (i + 1) / seg;
+				steel.Cylinder(Arc(u0, z, 0f), Arc(u1, z, 0f), 0.075f, 0.075f, 7);
+				steel.Cylinder(Arc(u0, z, -0.55f), Arc(u1, z, -0.55f), 0.045f, 0.045f, 6);
+				if (i % 3 == 0)
+				{
+					steel.Cylinder(Arc(u0, z, 0f), Arc(u0, z, -0.55f), 0.030f, 0.030f, 5);
+				}
+			}
 		}
 
-		timber.Box(new Vector3(0f, y0 + hallH + 0.10f, -12.2f), new Vector3(hallW + 0.5f, 0.20f, hallD + 0.6f), new Vector2(2f, 2f));
-		roof.GableRoof(new Vector3(0f, y0 + hallH + 0.20f, -12.2f), new Vector2(hallW, hallD), 1.5f, 1.1f, 0.14f, alongX: true);
-
-		AddMesh(root, hall, MaterialLibrary.Facade(MaterialLibrary.Wall.Plaster,
-			new Color(0.86f, 0.82f, 0.74f), new Color(0.74f, 0.70f, 0.62f), rng.Range(0f, 100f), origin.Y), "Hall");
-		AddMesh(root, interior, MaterialLibrary.Wood(new Color(0.42f, 0.28f, 0.18f)), "HallInterior");
-		AddMesh(root, timber, MaterialLibrary.Wood(new Color(0.36f, 0.14f, 0.09f)), "Posts");
-		AddMesh(root, roof, MaterialLibrary.KawaraRoof(alongX: true), "HallRoof");
-
-		// Warm porch light so the hall never falls into silhouette.
-		var porchLight = new OmniLight3D
+		// Purlins and roof panels between the arches.
+		for (var a = 0; a < arches; a++)
 		{
-			Name = "PorchLamp",
-			Position = new Vector3(0f, y0 + hallH - 0.35f, -12.2f - hallD * 0.15f),
-			LightColor = new Color(1.0f, 0.88f, 0.65f),
-			LightEnergy = 1.8f,
-			OmniRange = 6.5f,
-			ShadowEnabled = false
-		};
-		porchLight.SetMeta("base_energy", 1.8f);
-		root.AddChild(porchLight);
-		TimeOfDay.RegisterStreetLight(porchLight);
+			var z0 = Mathf.Lerp(-hl, hl, a / (float)arches);
+			var z1 = Mathf.Lerp(-hl, hl, (a + 1) / (float)arches);
+			const int seg = 10;
+			for (var i = 0; i < seg; i++)
+			{
+				var u0 = -1f + 2f * i / seg;
+				var u1 = -1f + 2f * (i + 1) / seg;
+				panel.Quad(Arc(u0, z0, 0.06f), Arc(u1, z0, 0.06f), Arc(u1, z1, 0.06f), Arc(u0, z1, 0.06f), new Vector2(1f, 1f));
+			}
 
-		PropKit.OfferingBox(root, new Vector3(0f, y0, -10.6f));
-		PropKit.Shimenawa(root, new Vector3(0f, y0 + hallH - 0.25f, -10.05f), hallW * 0.72f);
-		PropKit.HangingLantern(root, new Vector3(-1.6f, y0 + hallH - 0.15f, -10.15f), 0.32f);
-		PropKit.HangingLantern(root, new Vector3(1.6f, y0 + hallH - 0.15f, -10.15f), 0.32f);
+			foreach (var u in new[] { -0.72f, -0.3f, 0.3f, 0.72f })
+			{
+				steel.Cylinder(Arc(u, z0, -0.1f), Arc(u, z1, -0.1f), 0.035f, 0.035f, 6);
+			}
+		}
 
-		// Ema board and a purification trough beside the approach.
-		PropKit.EmaRack(root, new Vector3(-4.6f, 0f, -6.5f), 25f, rng.NextRaw());
-		PropKit.Chozuya(root, new Vector3(4.4f, 0f, -6.0f), -20f);
-
-		StreetKit.AddBoxColliders(root, new[]
+		root.AddChild(new MeshInstance3D
 		{
-			(new Vector3(0f, y0 + hallH * 0.5f, -12.6f), new Vector3(hallW, hallH, hallD * 0.8f)),
-			(new Vector3(0f, platformY * 0.5f, -11.5f), new Vector3(9.5f, platformY, 6.5f))
-		}, "Hall");
+			Name = "Frame",
+			Mesh = steel.Build(),
+			MaterialOverride = MaterialLibrary.PaintedMetal(new Color(0.30f, 0.31f, 0.30f), 0.45f)
+		});
+
+		// Translucent panels: they let the light through and tint the street.
+		var glazing = MaterialLibrary.Solid(new Color(0.88f, 0.90f, 0.86f, 0.55f), 0.35f);
+		glazing.Transparency = BaseMaterial3D.TransparencyEnum.AlphaDepthPrePass;
+		glazing.CullMode = BaseMaterial3D.CullModeEnum.Disabled;
+		glazing.EmissionEnabled = true;
+		glazing.Emission = new Color(0.85f, 0.87f, 0.82f);
+		glazing.EmissionEnergyMultiplier = 0.12f;
+		root.AddChild(new MeshInstance3D
+		{
+			Name = "Panels",
+			Mesh = panel.Build(),
+			MaterialOverride = glazing,
+			CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
+		});
+
+		// Hanging signage, lanterns and lamps under the roof.
+		for (var a = 0; a < arches; a++)
+		{
+			var z = Mathf.Lerp(-hl + 1.8f, hl - 1.8f, a / (float)Mathf.Max(1, arches - 1));
+			if (a % 2 == 0)
+			{
+				PropKit.CanopyLight(root, new Vector3(0f, height + rise * 0.5f, z));
+			}
+
+			foreach (var s in new[] { -1f, 1f })
+			{
+				if (rng.Chance(0.55f))
+				{
+					PropKit.HangingLantern(root, new Vector3(s * (hw - 0.45f), height - 0.55f, z), 0.24f);
+				}
+			}
+
+			if (rng.Chance(0.4f))
+			{
+				PropKit.Noren(root, new Vector3(0f, height - 0.25f, z), 0f, 2.6f, 0.6f,
+					rng.Pick(SignTones), rng.Range(0f, 100f));
+			}
+		}
 
 		return root;
 	}

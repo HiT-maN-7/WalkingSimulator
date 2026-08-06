@@ -108,6 +108,193 @@ public static class TextureFactory
 		return ImageTexture.CreateFromImage(img);
 	}
 
+	// ------------------------------------------------------------------ foliage
+
+	public enum LeafKind
+	{
+		/// <summary>Ovate broadleaf mass — camphor, generic street tree.</summary>
+		Broad,
+		/// <summary>Palmate five-lobed momiji.</summary>
+		Maple,
+		/// <summary>Ginkgo fans, notched on the outer edge.</summary>
+		Fan,
+		/// <summary>Pine needle tufts radiating from a point.</summary>
+		Needle,
+		/// <summary>Long lance-shaped bamboo leaves.</summary>
+		Lance
+	}
+
+	private static readonly System.Collections.Generic.Dictionary<LeafKind, ImageTexture> LeafCache = new();
+
+	/// <summary>
+	/// A card of leaves on transparent background, using the same channel layout as
+	/// the blossom cards (R = hue break-up, G = shading, A = coverage) so the same
+	/// shader draws every canopy in town.
+	/// </summary>
+	public static ImageTexture LeafCluster(LeafKind kind)
+	{
+		if (LeafCache.TryGetValue(kind, out var cached))
+		{
+			return cached;
+		}
+
+		const int size = 256;
+		var rng = new Rng(9001UL + (ulong)kind * 7717UL);
+		var img = Image.CreateEmpty(size, size, true, Image.Format.Rgba8);
+		img.Fill(new Color(0f, 0f, 0f, 0f));
+
+		var count = kind switch
+		{
+			LeafKind.Needle => 26,
+			LeafKind.Lance => 16,
+			LeafKind.Maple => 13,
+			LeafKind.Fan => 20,
+			_ => 26
+		};
+
+		var leaves = new (Vector2 c, float len, float wid, float rot, float hue, float shade)[count];
+		for (var i = 0; i < count; i++)
+		{
+			var a = rng.Range(0f, Mathf.Tau);
+			var r = Mathf.Sqrt(rng.Float()) * 0.40f;
+			leaves[i] = (
+				new Vector2(0.5f + Mathf.Cos(a) * r, 0.5f + Mathf.Sin(a) * r * 0.92f),
+				kind switch
+				{
+					LeafKind.Needle => rng.Range(0.20f, 0.30f),
+					LeafKind.Lance => rng.Range(0.24f, 0.36f),
+					LeafKind.Maple => rng.Range(0.13f, 0.19f),
+					LeafKind.Fan => rng.Range(0.10f, 0.15f),
+					_ => rng.Range(0.13f, 0.20f)
+				},
+				kind switch
+				{
+					LeafKind.Needle => 0.012f,
+					LeafKind.Lance => rng.Range(0.020f, 0.030f),
+					LeafKind.Maple => 1f,
+					LeafKind.Fan => 1f,
+					_ => rng.Range(0.055f, 0.085f)
+				},
+				rng.Range(0f, Mathf.Tau),
+				rng.Float(),
+				rng.Float());
+		}
+
+		var inv = 1f / (size - 1);
+		for (var y = 0; y < size; y++)
+		{
+			for (var x = 0; x < size; x++)
+			{
+				var p = new Vector2(x * inv, y * inv);
+				var bestA = 0f;
+				var bestHue = 0.5f;
+				var bestShade = 0.5f;
+
+				for (var i = 0; i < count; i++)
+				{
+					var (c, len, wid, rot, hue, shade) = leaves[i];
+					var d = p - c;
+					// Into leaf-local space: +u along the leaf, v across it.
+					var u = d.X * Mathf.Cos(-rot) - d.Y * Mathf.Sin(-rot);
+					var v = d.X * Mathf.Sin(-rot) + d.Y * Mathf.Cos(-rot);
+
+					float cover;
+					float rib;
+					switch (kind)
+					{
+						case LeafKind.Maple:
+						{
+							// Five lobes with deep sinuses, on a short stalk.
+							var rad = Mathf.Sqrt(u * u + v * v);
+							var ang = Mathf.Atan2(v, u);
+							var lobe = Mathf.Pow(Mathf.Abs(Mathf.Cos(ang * 2.5f)), 0.55f);
+							var edge = len * (0.34f + 0.66f * lobe);
+							cover = rad < edge ? Mathf.Clamp((edge - rad) / (len * 0.12f), 0f, 1f) : 0f;
+							rib = 1f - Mathf.Clamp(Mathf.Abs(Mathf.Sin(ang * 2.5f)) * 3.2f, 0f, 1f);
+							break;
+						}
+
+						case LeafKind.Fan:
+						{
+							// Ginkgo: a wedge with a notch cut into the outer edge.
+							var rad = Mathf.Sqrt(u * u + v * v);
+							var ang = Mathf.Atan2(v, u);
+							var inWedge = Mathf.Abs(ang) < 0.62f;
+							var notch = Mathf.Abs(ang) < 0.08f ? len * 0.22f : 0f;
+							var edge = len - notch;
+							cover = inWedge && rad < edge && rad > len * 0.06f
+								? Mathf.Clamp((edge - rad) / (len * 0.16f), 0f, 1f) * Mathf.Clamp((0.62f - Mathf.Abs(ang)) / 0.10f, 0f, 1f)
+								: 0f;
+							rib = Mathf.Clamp(1f - Mathf.Abs(Mathf.Sin(ang * 14f)), 0f, 1f) * 0.5f;
+							break;
+						}
+
+						case LeafKind.Needle:
+						{
+							// A tuft: several needles fanning out from the leaf origin.
+							cover = 0f;
+							rib = 0f;
+							for (var n = -2; n <= 2; n++)
+							{
+								var na = n * 0.18f;
+								var nu = u * Mathf.Cos(-na) - v * Mathf.Sin(-na);
+								var nv = u * Mathf.Sin(-na) + v * Mathf.Cos(-na);
+								if (nu < 0f || nu > len)
+								{
+									continue;
+								}
+
+								var w = wid * (1f - nu / len * 0.5f);
+								var a2 = Mathf.Clamp((w - Mathf.Abs(nv)) / (w * 0.9f), 0f, 1f);
+								cover = Mathf.Max(cover, a2);
+							}
+
+							break;
+						}
+
+						default:
+						{
+							// Ovate / lance blade: widest a third of the way along.
+							if (u < 0f || u > len)
+							{
+								cover = 0f;
+								rib = 0f;
+								break;
+							}
+
+							var s = u / len;
+							var profile = Mathf.Pow(Mathf.Sin(s * Mathf.Pi), kind == LeafKind.Lance ? 0.55f : 0.75f);
+							var w = wid * profile;
+							cover = w > 1e-5f ? Mathf.Clamp((w - Mathf.Abs(v)) / (w * 0.55f), 0f, 1f) : 0f;
+							rib = 1f - Mathf.Clamp(Mathf.Abs(v) / (wid * 0.16f), 0f, 1f);
+							break;
+						}
+					}
+
+					if (cover <= bestA)
+					{
+						continue;
+					}
+
+					bestA = cover;
+					bestHue = Mathf.Clamp(hue * 0.85f + rib * 0.2f, 0f, 1f);
+					// Midrib and leaf tips catch light; the blade interior is darker.
+					bestShade = Mathf.Clamp(shade * 0.55f + rib * 0.30f + cover * 0.25f, 0f, 1f);
+				}
+
+				if (bestA > 0.001f)
+				{
+					img.SetPixel(x, y, new Color(bestHue, bestShade, 0.5f, bestA));
+				}
+			}
+		}
+
+		img.GenerateMipmaps();
+		var tex = ImageTexture.CreateFromImage(img);
+		LeafCache[kind] = tex;
+		return tex;
+	}
+
 	/// <summary>Washi paper for chochin lanterns: fibrous, warm, slightly blotchy.</summary>
 	public static ImageTexture LanternPaper()
 	{

@@ -26,6 +26,16 @@ public partial class CaptureRig : Node
 		new("08_shrine", new Vector3(0f, 1.62f, -42f), new Vector3(0f, 0f, 0f)),
 		new("09_alley", new Vector3(-14.6f, 1.62f, 17.5f), new Vector3(-1f, 180f, 0f)),
 		new("10_wide_backlook", new Vector3(-2.5f, 1.62f, -14f), new Vector3(3f, 15f, 0f)),
+		new("11_arcade_west", new Vector3(13.0f, 1.62f, 25.5f), new Vector3(-1f, -90f, 0f)),
+		new("12_arcade_east", new Vector3(26.5f, 1.62f, 25.5f), new Vector3(-2f, 90f, 0f)),
+		new("13_east_junction", new Vector3(34f, 1.62f, 13f), new Vector3(-2f, 0f, 0f)),
+		new("14_east_lanes", new Vector3(48f, 1.62f, 6f), new Vector3(-2f, 180f, 0f)),
+		new("15_park", new Vector3(-26f, 1.62f, 8f), new Vector3(-3f, 135f, 0f)),
+		new("16_pond", new Vector3(-30f, 1.62f, 24f), new Vector3(-5f, 36f, 0f)),
+		new("17_precinct", new Vector3(0f, 1.62f, -56f), new Vector3(3f, 0f, 0f)),
+		new("18_komainu", new Vector3(2.4f, 1.5f, -54.5f), new Vector3(-4f, 6f, 0f)),
+		new("19_people", new Vector3(-5.0f, 1.62f, 50.5f), new Vector3(-4f, 118f, 0f)),
+		new("20_map", new Vector3(6f, 210f, -12f), new Vector3(-90f, 0f, 0f)),
 	};
 
 	private string _outDir = "user://captures";

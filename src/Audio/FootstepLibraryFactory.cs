@@ -4,12 +4,12 @@ namespace SmolProject.Audio;
 
 /// <summary>
 /// Builds the footstep library by synthesising per-surface variants rather than
-/// loading samples — see <see cref="ProceduralAudio.Footstep"/>. Six variants per
+/// loading samples — see <see cref="ProceduralAudio.Footstep"/>. Eight variants per
 /// surface is enough that repeats are not audible at walking pace.
 /// </summary>
 public static class FootstepLibraryFactory
 {
-	private const int VariantsPerSurface = 6;
+	private const int VariantsPerSurface = 8;
 
 	public static SurfaceAudioLibrary CreateDefault()
 	{
@@ -20,6 +20,7 @@ public static class FootstepLibraryFactory
 			Leaves = Bank(SurfaceType.Leaves),
 			Concrete = Bank(SurfaceType.Concrete),
 			Dirt = Bank(SurfaceType.Dirt),
+			Gravel = Bank(SurfaceType.Gravel),
 			Default = Bank(SurfaceType.Asphalt),
 			LeafOverlay = Bank(SurfaceType.Leaves, offset: 100)
 		};
